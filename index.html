@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jesus Is The Centre - Gospel Teaching Life Church</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f7f5f0;color:#222}
+header{background:white;text-align:center;padding:22px 15px 18px;border-bottom:4px solid #b45309;position:relative}
+header img{width:140px;border-radius:12px}
+.topbar{display:flex;justify-content:flex-end;align-items:center;max-width:900px;margin:0 auto 10px}
+.bell{position:relative;background:#fef3c7;border:1px solid #fcd34d;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}
+.bell span{position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold}
+#notifPanel{display:none;position:absolute;right:12px;top:62px;background:#fff;border:1px solid #eee;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);width:320px;max-width:92vw;z-index:50;text-align:left;padding:12px;max-height:380px;overflow:auto}
+#notifPanel h4{margin-bottom:8px}
+.notif{padding:10px;border-bottom:1px solid #f3f3f3;font-size:13px;line-height:1.5}
+.notif small{color:#888}
+.socials{display:flex;gap:14px;justify-content:center;align-items:center;margin-top:12px}
+.socials img{width:34px;height:34px}
+nav{background:#b45309;display:flex;justify-content:center;gap:4px;padding:10px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+nav button{background:none;border:0;color:white;font-weight:bold;padding:10px 12px;cursor:pointer;border-radius:20px}
+nav button.active{background:white;color:#111}
+.container{max-width:900px;margin:auto;padding:20px 12px}
+.section{display:none}.section.active{display:block}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:15px}
+.card img.post-img{width:100%;border-radius:10px;margin:10px 0}
+.card video.post-vid{width:100%;border-radius:10px;background:#000;margin:10px 0}
+input,textarea,select{width:100%;padding:11px;margin:7px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
+label{font-weight:bold;font-size:13px;color:#555}
+button.main{background:#b45309;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-weight:bold;cursor:pointer}
+button.dark{background:#111827;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-weight:bold;cursor:pointer}
+button.fb{background:#1877F2;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-weight:bold;cursor:pointer}
+button.green{background:#16a34a;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-weight:bold;cursor:pointer}
+button.smallbtn{background:#059669;color:white;border:0;padding:7px 12px;border-radius:6px;font-weight:bold;cursor:pointer;margin:4px 4px 0 0}
+button.sharebtn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:7px 10px;border-radius:20px;font-weight:bold;cursor:pointer;margin:4px 4px 0 0;font-size:12px}
+button.gold{background:#c9a24b;color:#1a1512;border:0;padding:12px;border-radius:8px;width:100%;font-weight:bold;cursor:pointer}
+.give{background:#fef3c7;border:2px dashed #b45309;padding:20px;border-radius:12px;text-align:center}
+.badge{background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{flex:1;padding:11px;border:0;border-radius:8px;background:#eee;font-weight:bold;cursor:pointer;min-width:110px}
+.tabs button.on{background:#b45309;color:white}
+.del{background:#fee2e2;border:0;padding:7px 12px;border-radius:6px;color:#991b1b;font-weight:bold;cursor:pointer;margin-top:8px}
+.qr{text-align:center;background:white;padding:18px;border-radius:12px}
+.qr img{width:190px;height:190px;margin:12px auto;display:block}
+.footbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.footbtns button{background:#111827;color:white;border:0;padding:9px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+footer{text-align:center;padding:28px 15px;background:white;color:#555;line-height:1.7}
+footer img{width:85px;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border:1px solid #eee;padding:8px;text-align:left}
+.interact{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;border-top:1px solid #f1ebe0;padding-top:12px}
+.interact button{flex:1;min-width:70px;background:#f9f5ee;border:1px solid #eee0c8;border-radius:20px;padding:9px 6px;cursor:pointer;font-weight:bold;font-size:13px}
+.interact button.active{background:#b45309;color:#fff;border-color:#b45309}
+.commentsBox{display:none;margin-top:12px;background:#fdfaf5;border:1px solid #f1e6d0;border-radius:10px;padding:12px}
+.comment{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.5}
+.comment b{color:#7c2d12}
+.feat{border:2px solid #c9a24b;background:#fffbeb}
+.bar{height:10px;background:#eee;border-radius:10px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:#b45309}
+.newsletter{background:#fffbeb;border:2px solid #c9a24b;border-radius:12px;padding:16px;max-width:640px;margin:16px auto;text-align:left}
+</style>
+</head>
+<body>
+<header>
+<div class="topbar">
+<button class="bell" onclick="toggleNotif(event)">🔔<span id="notifCount">0</span></button>
+<div id="notifPanel"><h4>🔔 Notifications</h4><div id="notifList"></div><button class="dark" onclick="clearNotif()">Mark All As Read</button><p style="font-size:11px;color:#888;margin-top:8px">Admin only: Login in Settings to see details.</p></div>
+</div>
+<img src="logo.jpg" alt="Logo">
+<h1>JESUS IS THE CENTRE</h1>
+<p>Gospel Teaching Life Church</p>
+<div class="socials">
+<a href="https://www.youtube.com/@jesusisthecentre" target="_blank"><img src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube"></a>
+<a href="https://www.tiktok.com/@jesustcentrejitc" target="_blank"><img src="https://cdn.simpleicons.org/tiktok/000000" alt="TikTok"></a>
+<a href="https://www.facebook.com/Jesusisthecentre" target="_blank"><img src="https://cdn.simpleicons.org/facebook/1877F2" alt="Facebook"></a>
+</div>
+</header>
+
+<nav>
+<button onclick="show('home')" id="btn-home" class="active">Home</button>
+<button onclick="show('teachings')" id="btn-teachings">Teachings</button>
+<button onclick="show('devotionals')" id="btn-devotionals">Daily Devotionals</button>
+<button onclick="show('testimonies')" id="btn-testimonies">Testimonies</button>
+<button onclick="show('events')" id="btn-events">Events</button>
+<button onclick="show('support')" id="btn-support">Support</button>
+<button onclick="show('about')" id="btn-about">About Us</button>
+</nav>
+
+<div class="container">
+
+<div id="home" class="section active">
+<div class="card"><h2>Welcome</h2><p style="margin-top:8px;line-height:1.6">Welcome to Jesus Is The Centre. Read teachings, watch videos, register for physical classes.</p>
+<button class="main" onclick="show('events')" style="margin-top:12px">See Physical Classes & Register</button>
+<button class="dark" onclick="show('share')" style="margin-top:8px">Share This Website</button>
+<button class="gold" onclick="show('prayer')" style="margin-top:8px">🙏 Send Us Your Prayer Request</button></div>
+<h3 style="margin:12px 0">✨ Daily Devotional - Today</h3><div id="homeDevo"></div>
+<h3 style="margin:12px 0">⭐ Featured Testimonies</h3><div id="featuredTest"></div>
+<h3 style="margin:12px 0">Latest Teachings</h3><div id="homeList"></div>
+</div>
+
+<div id="teachings" class="section"><h2 style="margin-bottom:12px">All Teachings</h2><div id="teachingsList"></div><p style="text-align:center;color:#aaa;font-size:12px">Only Admin can delete a teaching.</p></div>
+
+<div id="devotionals" class="section">
+<h2 style="margin-bottom:6px">Daily Devotionals</h2>
+<p style="color:#777;font-size:13px;margin-bottom:12px">All devotions ever scheduled. Search by date or year. Today's devotional disappears from Home after 24 hours, but stays here forever.</p>
+<div class="card">
+<label>Search by Date</label><input type="date" id="devoSearchDate" onchange="render()">
+<label>Search by Year</label><input type="number" id="devoSearchYear" placeholder="e.g. 2026" oninput="render()">
+<label>Search by Title / Word</label><input id="devoSearchText" placeholder="e.g. Morning, Faith..." oninput="render()">
+<button class="dark" onclick="clearDevoSearch()">Clear Search - Show All</button>
+<p style="font-size:12px;color:#888;margin-top:8px">Showing: <b><span id="devoCount">0</span></b> devotionals</p>
+</div>
+<div id="devoList"></div>
+</div>
+
+<div id="videos" class="section" style="display:none"></div>
+
+<div id="testimonies" class="section">
+<div class="card"><h2>⭐ Testimonies - Jesus Is Working!</h2><p>Read what God has done. Only testimonies approved by Admin appear here. Your testimony can strengthen someone's faith.</p></div>
+<div id="testimonyList"></div>
+<div class="card" id="testFormCard"><h3>✍️ Send Your Testimony</h3><p style="font-size:13px;color:#777">Your testimony will show here after Admin approves it. It may also be featured on Home.</p>
+<label>Your Name</label><input id="testName" placeholder="Your name">
+<label>Title of Testimony</label><input id="testTitle" placeholder="e.g. God Healed Me">
+<label>Your Testimony - Write Up</label><textarea id="testBody" rows="5" placeholder="Tell us what Jesus did for you..."></textarea>
+<label>Upload Picture JPG / PNG OR Video</label><input type="file" id="testMedia" accept="image/jpeg,image/png,video/*" onchange="previewTestMedia()"><div id="testPreview"></div>
+<button class="gold" onclick="submitTestimony()">Send Testimony</button><p id="testMsg" style="color:green;font-weight:bold;margin-top:8px"></p><p style="font-size:12px;color:#888">It will also open your email app to send to Jesustcentre@gmail.com</p></div>
+</div>
+
+<div id="prayer" class="section">
+<div class="card"><h2>🙏 Send Us Your Prayer Request</h2><p style="line-height:1.6">We will stand with you in prayer. Send your request confidentially. Admin gets a notification AND an email to Jesustcentre@gmail.com</p>
+<label>Your Name</label><input id="pName" placeholder="Your name">
+<label>Phone / WhatsApp</label><input id="pPhone" placeholder="0712...">
+<label>Prayer Request *</label><textarea id="pReq" rows="4" placeholder="What should we pray for?"></textarea>
+<label><input type="checkbox" id="pPrivate" checked style="width:auto"> Keep this private (only ministry sees it)</label>
+<button class="main" onclick="submitPrayer()">Send Prayer Request</button><p id="pMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<div class="card"><h3>🙏 Need Urgent Prayer?</h3><p>Email us directly: <b>Jesustcentre@gmail.com</b></p><a href="mailto:Jesustcentre@gmail.com?subject=Prayer%20Request"><button class="dark" style="margin-top:8px">Email Ministry Directly</button></a></div>
+</div>
+
+<div id="events" class="section">
+<div class="card">
+<h2>📅 Physical Classes - Come & Be Taught</h2>
+<p style="margin:10px 0;line-height:1.6">Join us in person for Bible teaching. Register below so we can prepare for you.</p>
+<div id="classAd"></div>
+<div id="shareClassBox" style="margin-top:10px"></div>
+<div id="eventAdBox" style="margin-top:12px"></div>
+<p style="margin-top:10px"><b>Total Registered: <span id="regCount">0</span> people</b></p>
+<button class="main" onclick="document.getElementById('regForm').scrollIntoView()">Register Now - Fill Form Below</button>
+</div>
+<div class="card"><h3>📅 Current Events</h3><p style="font-size:13px;color:#777">Happening today / ongoing.</p><div id="eventCurrent"></div></div>
+<div class="card"><h3>📅 Upcoming Events</h3><p style="font-size:13px;color:#777">Future events. Events only appear here — not on Home.</p><div id="eventList"></div></div>
+<div class="card" id="regForm">
+<h3>📝 Class Registration Form</h3>
+<label>Full Name *</label><input id="rName" placeholder="Your full name">
+<label>Phone / WhatsApp *</label><input id="rPhone" placeholder="e.g. 0712...">
+<label>Email</label><input id="rEmail" placeholder="you@email.com">
+<label>Age</label><input id="rAge" type="number" placeholder="Age">
+<label>Gender</label><select id="rGender"><option value="">Select</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select>
+<label>Which Class?</label><select id="rClass"><option>Foundations of Faith - Beginners</option><option>Discipleship Class</option><option>Bible Study - End Times</option><option>New Believers Class</option></select>
+<label>Location / Estate / Country</label><input id="rLocation" placeholder="Where do you come from? e.g. Nairobi, Kenya">
+<label>How did you hear about us?</label><select id="rHear"><option>WhatsApp</option><option>Facebook</option><option>TikTok</option><option>YouTube</option><option>Friend / Church</option><option>Other</option></select>
+<label>Message / Prayer Request (optional)</label><textarea id="rMsg" rows="3" placeholder="Anything you want us to know..."></textarea>
+<button class="green" onclick="submitReg()">Submit Registration</button>
+<p id="regMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+</div>
+</div>
+
+<div id="support" class="section">
+<div class="give"><h2>FOR OFFERING AND SUPPORT</h2><p style="margin:10px 0;line-height:1.6">"God loves a cheerful giver." - 2 Corinthians 9:7</p>
+<p style="margin-top:15px;line-height:1.8">Lipa na Mpesa Till: 9896277<br>Name: JESUS IS THE CENTRE<br><button class="main" onclick="navigator.clipboard.writeText('9896277');alert('Till 9896277 copied')" style="max-width:320px;margin-top:8px">Copy Till Number</button></p>
+<p style="margin-top:15px;line-height:1.8">PayPal: jesustcentre@gmail.com<br><a href="https://www.paypal.com/donate/?business=jesustcentre@gmail.com" target="_blank"><button class="main" style="max-width:320px;margin-top:8px">Support via PayPal</button></a></p>
+<p style="margin-top:15px;line-height:1.8">For Bank Transfer:<br>JESUS IS THE CENTRE- GOSPEL TEACHING LIFE CHURCH<br>KENYA COMMERCIAL BANK<br>MOI AVENUE BRANCH, NAIROBI<br>ACCOUNT NO: 1198294698<br>BANK CODE: 01<br>SWIFT CODE: KCBLKENX</p>
+<button class="dark" onclick="navigator.clipboard.writeText('1198294698');alert('Account copied')" style="max-width:320px;margin-top:8px">Copy Account Number</button></div>
+</div>
+
+<div id="about" class="section">
+<div class="card"><img src="logo.jpg" style="width:120px;display:block;margin:auto;border-radius:12px"><h2 style="text-align:center;margin-top:10px">About Us</h2>
+<p style="margin-top:10px;line-height:1.7">Welcome to <b>Jesus Is The Centre - Gospel Teaching Life Church</b>, Nairobi, Kenya. Jesus is the Centre of everything. We teach the unaltered Word of God to prepare believers for the coming of our Lord Jesus Christ.</p>
+<h3 style="margin-top:16px">Our Vision</h3><p style="line-height:1.7">TAKING THE LIGHT OF THE GOSPEL OF THE GLORY OF JESUS CHRIST TO THE WORLD</p>
+<h3 style="margin-top:14px">Our Mission</h3><p style="line-height:1.7">THE SPIRIT OF THE SOVEREIGN LORD IS UPON THIS MINISTRY, ANOINTED TO PROCLAIM THE GOOD NEWS TO THE NATIONS.</p>
+<h3 style="margin-top:14px">Our Mandate</h3><p style="line-height:1.7">2014 THRONE ROOM COMMISSION FOR REVIVAL</p>
+<h3 style="margin-top:14px">Our Mantle</h3><p style="line-height:1.7">DELIVER THE LIGHT OF THE GOSPEL</p>
+<h3 style="margin-top:14px">Our Belief</h3>
+<p style="line-height:1.7;margin-top:6px">– We believe in the triune God; the Father, Son, and Holy Spirit.</p>
+<p style="line-height:1.7">– We believe in the Gospel of the Kingdom of God and to reveal to the world, the everlasting love of the Heavenly Father, to have sent His Son Jesus to die for the sins of the world and Who resurrected and is alive and is seated at the right hand of God the Father and shall return to earth as He promised, in full splendor, power, and glory.</p>
+<p style="line-height:1.7">– We believe in the Great Commission, to go out into the world as Jesus commanded and make disciples, teaching and baptizing them into the faith, with the Helper, the Holy Spirit; Whom we believe in His regeneration work in believers in this end time dispensation, preparing the Church of Christ, for His glorious return.</p>
+<p style="margin-top:12px">📍 Nairobi, Kenya<br>📺 YouTube: @jesusisthecentre<br>🎵 TikTok: @jesustcentrejitc<br>📘 Facebook: Jesus Is The Centre<br>✉️ Jesustcentre@gmail.com</p>
+<button class="main" onclick="show('teachings')" style="margin-top:12px">Read Teachings</button></div>
+<div class="card"><h3>All Videos</h3><p style="font-size:13px;color:#777">All videos uploaded in Teachings, Devotionals & Testimonies appear here automatically.</p><div id="allVideosList"></div>
+<h3 style="margin-top:14px">Follow Us Everywhere</h3>
+<a href="https://www.youtube.com/@jesusisthecentre" target="_blank"><button class="main" style="margin-top:8px">▶️ Open YouTube - @jesusisthecentre</button></a><a href="https://www.tiktok.com/@jesustcentrejitc" target="_blank"><button class="dark" style="margin-top:8px">🎵 Open TikTok - @jesustcentrejitc</button></a><a href="https://www.facebook.com/Jesusisthecentre" target="_blank"><button class="fb" style="margin-top:8px">📘 Open Facebook - Jesus Is The Centre</button></a></div>
+</div>
+
+<div id="share" class="section">
+<div class="qr"><h2>Share Jesus Is The Centre</h2><p style="color:#555;margin:8px 0">Scan this barcode to open website, or copy link.</p>
+<img id="qrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://jesusisthecentre.netlify.app">
+<input id="siteLink" value="https://jesusisthecentre.netlify.app" readonly style="text-align:center;font-weight:bold">
+<button class="green" onclick="copyLink()">Copy Link</button><p id="copyMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+<div style="display:flex;gap:8px;margin-top:10px"><a href="https://wa.me/?text=Check%20out%20Jesus%20Is%20The%20Centre%20https://jesusisthecentre.netlify.app" target="_blank" style="flex:1"><button class="green">WhatsApp</button></a><a href="https://www.facebook.com/sharer/sharer.php?u=https://jesusisthecentre.netlify.app" target="_blank" style="flex:1"><button class="fb">Facebook</button></a></div>
+</div>
+</div>
+
+<div id="settings" class="section">
+<div class="card"><h2>Settings</h2>
+<p style="padding:12px 0;border-bottom:1px solid #eee;cursor:pointer" onclick="show('share')">Share Website ›</p>
+<p style="padding:12px 0;border-bottom:1px solid #eee;cursor:pointer" onclick="show('support')">Support Us ›</p>
+<p style="padding:12px 0;border-bottom:1px solid #eee;cursor:pointer" onclick="show('about')">About Us ›</p>
+<p style="padding:12px 0;border-bottom:1px solid #eee;cursor:pointer" onclick="show('prayer')">Send Us Your Prayer Request ›</p>
+<p style="padding:12px 0">Version 2.0 - 2026 | Ministry Email: Jesustcentre@gmail.com</p></div>
+<div class="card"><h2>📊 Website Analysis</h2><p style="font-size:13px;color:#777">See how people interact with the page.</p>
+<div class="tabs"><button id="ana-week" class="on" onclick="showAnalytics('week')">This Week</button><button id="ana-month" onclick="showAnalytics('month')">This Month</button></div>
+<div id="analyticsBox"></div>
+<button class="dark" onclick="exportAnalytics()">Download Analysis (CSV)</button></div>
+<p style="text-align:center;color:#ccc;font-size:11px;cursor:pointer" onclick="toggleAdmin()">• • • Admin • • •</p>
+<div id="adminArea" style="display:none">
+<div id="loginBox" class="card"><h2>Admin Login</h2><p style="font-size:13px;color:#555">Only Admin can add / delete / edit. Password is private - only Admin knows it after change.</p><label>Passcode</label><input type="password" id="adminPass"><button class="main" onclick="adminLogin()">Login</button><p style="font-size:12px;color:#888;margin-top:8px">Default passcode is JITC2026. Change it in Admin > Change Password.</p><p id="loginMsg" style="color:red;font-weight:bold"></p>
+<hr style="margin:14px 0"><h4>Forgot Password?</h4><p style="font-size:13px">Use your Security Answer below, or request a code to Jesustcentre@gmail.com</p><label>Security Answer</label><input id="forgotAns" placeholder="Your security answer"><button class="dark" onclick="resetByAnswer()">Reset Using Security Answer</button><p id="forgotMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<div id="postBox" style="display:none">
+<div class="tabs"><button id="tb-add" class="on" onclick="showTab('add')">Add Teaching</button><button id="tb-devo" onclick="showTab('devo')">Add Devotion</button><button id="tb-sched" onclick="showTab('sched')">Scheduled</button><button id="tb-manage" onclick="showTab('manage')">Manage / Delete</button><button id="tb-reg" onclick="showTab('reg')">Registrations</button><button id="tb-class" onclick="showTab('class')">New Class / Edit Class</button><button id="tb-event" onclick="showTab('event')">New Event + Ad</button><button id="tb-test" onclick="showTab('test')">Testimonies - Approve</button><button id="tb-prayer" onclick="showTab('prayerAdmin')">Prayer Requests</button><button id="tb-pass" onclick="showTab('pass')">Change Password</button><button id="tb-news" onclick="showTab('news')">Newsletter</button></div>
+<div id="tab-add"><div class="card"><h2>Add New Teaching - Allow Pre-Scheduling</h2>
+<label>Title </label><input id="tTitle"><label>Verse</label><input id="tVerse"><label>Upload Picture JPG / PNG OR Video</label><input type="file" id="tMedia" accept="image/jpeg,image/png,video/*" onchange="previewMedia()"><div id="previewBox"></div>
+<label>OR Paste Link</label><input id="tLink" placeholder="https://..."><label>Write-up *</label><textarea id="tBody" rows="7"></textarea>
+<label>Publish Date - For Pre-Scheduling</label><input type="datetime-local" id="tDate"><label><input type="checkbox" id="tPublishNow" checked style="width:auto"> Publish now</label>
+<button class="main" onclick="scheduleTeaching()" style="margin-top:10px">Add Teaching</button><p id="scheduleMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+<button onclick="adminLogout()" style="background:none;border:0;color:#888;text-decoration:underline;cursor:pointer;margin-top:10px">Logout</button></div></div>
+<div id="tab-devo" style="display:none"><div class="card"><h2>Add Devotion - Allow Pre-Scheduling</h2>
+<label>Title</label><input id="dTitle"><label>Verse</label><input id="dVerse"><label>Upload Picture JPG / PNG OR Video</label><input type="file" id="dMedia" accept="image/jpeg,image/png,video/*" onchange="previewDevoMedia()"><div id="previewDevoBox"></div>
+<label>OR Paste Link</label><input id="dLink" placeholder="https://..."><label>Devotional Write-up *</label><textarea id="dBody" rows="7"></textarea>
+<label>Schedule Date & Time - For Pre-Scheduling</label><input type="datetime-local" id="dDate"><label><input type="checkbox" id="dNow" checked style="width:auto"> Show now</label><p style="font-size:12px;color:#888">If Show now is OFF, devotion will appear on Daily Devotionals on the date you pick. On Home it shows for 24 hours only.</p>
+<button class="main" onclick="addDevotional()">Add / Schedule Devotion</button><p id="devoMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<div class="card"><h3>Manage Devotions - Reschedule / Delete</h3><div id="devoManage"></div></div></div>
+<div id="tab-sched" style="display:none"><div class="card"><h3>Upcoming Scheduled Teachings & Devotions</h3><div id="scheduledList"></div></div><div class="card"><h3>Published By You</h3><div id="publishedList"></div></div></div>
+<div id="tab-manage" style="display:none"><div class="card" style="border:2px solid #fee2e2"><h2>Manage / Delete / Reschedule Posts</h2><div id="manageList"></div></div></div>
+<div id="tab-reg" style="display:none"><div class="card"><h2>Class Registrations</h2><p><b>Total: <span id="adminRegCount">0</span> people registered</b></p>
+<button class="green" onclick="exportRegs()" style="margin:10px 0">Export to Excel (CSV)</button>
+<button class="dark" onclick="copyRegsLink()" style="margin-bottom:10px">Copy Registrations Link</button>
+<div id="regTable" style="overflow-x:auto"></div></div></div>
+<div id="tab-class" style="display:none"><div class="card"><h2>New Class / Edit Class - Venue & Time</h2>
+<label>Class Title</label><input id="cTitle"><label>Venue / Location</label><input id="cVenue"><label>Date & Time</label><input id="cTime"><label>Description</label><textarea id="cDesc" rows="4"></textarea><label>Teacher / Contact</label><input id="cTeacher">
+<button class="main" onclick="saveClass()">Save Class Changes</button><p id="classMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div></div>
+<div id="tab-event" style="display:none">
+<div class="card"><h2>📢 Upload Event Advertisement - JPG / PNG / Video</h2><input type="file" id="adMedia" accept="image/jpeg,image/png,video/*" onchange="previewAd()"><div id="adPreview"></div><button class="main" onclick="saveAd()">Save Advertisement</button><button class="del" onclick="removeAd()">Remove Advertisement</button><p id="adMsg" style="color:green;font-weight:bold"></p></div>
+<div class="card"><h2>➕ Add New Event</h2>
+<label>Event Title</label><input id="eTitle" placeholder="e.g. Youth Bible Class"><label>Venue</label><input id="eVenue" placeholder="e.g. Nairobi - Church Hall"><label>Date & Time</label><input type="datetime-local" id="eDate"><label>Description</label><textarea id="eDesc" rows="3"></textarea><label>Event Advertisement - JPG / PNG / Video</label><input type="file" id="eMedia" accept="image/jpeg,image/png,video/*" onchange="previewEventAd()"><div id="eventAdPreview"></div>
+<button class="main" onclick="addEvent()">Add Event - Shows Only On Events Page</button><p id="eventMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<div class="card"><h2>📅 Manage Events - Reschedule / Delete</h2><div id="adminEventList"></div></div>
+</div>
+<div id="tab-test" style="display:none"><div class="card"><h2>⭐ Manage Testimonies - Approve / Feature</h2><p style="font-size:12px;color:#777">Only APPROVED testimonies show to visitors.</p><div id="adminTestList"></div></div></div>
+<div id="tab-prayerAdmin" style="display:none"><div class="card"><h2>🙏 Prayer Requests (Admin Only)</h2><div id="adminPrayerList"></div></div></div>
+<div id="tab-news" style="display:none"><div class="card"><h2>📧 Newsletter Subscribers</h2><p>Total: <b><span id="newsCount">0</span></b></p><button class="green" onclick="exportNewsletter()" style="margin:10px 0">Export Subscribers (CSV)</button><div id="newsList"></div><p style="font-size:12px;color:#888">When you add a New Teaching / Devotion / Event / Class, an email alert is prepared to Jesustcentre@gmail.com to forward to subscribers, and subscribers also see a notification on the site.</p></div></div>
+<div id="tab-pass" style="display:none"><div class="card"><h2>🔑 Change Password - Admin Only</h2><p style="font-size:13px">Only Admin can access the password once she has changed it.</p>
+<label>Current Password</label><input type="password" id="oldPass">
+<label>New Password</label><input type="password" id="newPass">
+<label>Security Question</label><select id="secQ"><option>What is the name of our church?</option><option>What city is the church in?</option><option>What is your favourite verse?</option></select>
+<label>Security Answer</label><input id="secA" placeholder="e.g. Jesus Is The Centre">
+<button class="green" onclick="sendPassChangeCode()">Send Passcode to Jesustcentre@gmail.com for Approval</button><p id="passCodeMsg" style="color:green;font-weight:bold"></p>
+<label style="margin-top:10px">Enter 6-Digit Passcode Sent to Gmail</label><input id="passCodeInput" placeholder="6-digit code">
+<button class="main" onclick="verifyPassChange()">Verify Passcode & Save New Password</button><p id="passMsg" style="color:green;font-weight:bold"></p>
+<hr style="margin:14px 0"><h4>Forgot Password? Get Passcode Sent To Gmail</h4>
+<button class="green" onclick="sendResetCode()">Send Reset Code to Jesustcentre@gmail.com</button>
+<label style="margin-top:10px">Enter Code Sent to Gmail</label><input id="resetCodeInput" placeholder="6-digit code">
+<button class="main" onclick="verifyResetCode()">Verify Code & Reset to JITC2026</button><p id="resetMsg" style="color:green;font-weight:bold"></p>
+<button onclick="adminLogout()" style="background:none;border:0;color:#888;text-decoration:underline;cursor:pointer;margin-top:10px">Logout</button></div></div>
+</div></div>
+</div>
+</div>
+<footer>
+<img src="logo.jpg"><br>
+<b style="font-size:19px;color:#111;line-height:1.4">THERE IS POWER IN THE NAME OF JESUS</b>
+<p style="max-width:640px;margin:12px auto;line-height:1.7;font-style:italic">"Therefore God exalted him to the highest place and gave him the name that is above every name, that at the name of Jesus every knee should bow, in heaven and on earth and under the earth, and every tongue acknowledge that Jesus Christ is Lord, to the glory of God the Father."<br><b>— Philippians 2:9-11 (NIV)</b></p>
+<div class="newsletter"><h3>📧 Sign Up For Newsletter</h3><p style="font-size:13px">Receive email alert when we have a New Event, New Class, New Teaching, and Daily Devotional.</p>
+<label>Your Name</label><input id="newsName" placeholder="Your name">
+<label>Your Email</label><input id="newsEmail" placeholder="you@email.com">
+<button class="gold" onclick="subscribeNewsletter()">Sign Up For Newsletter</button><p id="newsMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<p>© 2026 Jesus Is The Centre | Nairobi, Kenya<br>youtube.com/@jesusisthecentre | tiktok.com/@jesustcentrejitc | facebook.com/Jesusisthecentre<br>Jesustcentre@gmail.com</p>
+<div class="footbtns"><button onclick="show('share')">Share Website</button><button onclick="show('settings')">Settings</button><button onclick="show('testimonies')">Testimony</button><button onclick="show('prayer')">Prayer Request</button></div>
+</footer>
+<script>
+const DEFAULT_PASS="JITC2026";
+const MINISTRY_EMAIL="Jesustcentre@gmail.com";
+function getPass(){return localStorage.getItem('jitc_admin_pass')||DEFAULT_PASS;}
+function getSec(){return JSON.parse(localStorage.getItem('jitc_sec')||'{"a":"jesus is the centre"}');}
+let pendingNewPass="";
+function sendPassChangeCode(){
+let o=document.getElementById('oldPass').value;if(o!==getPass()){alert('Wrong current password');return}
+let n=document.getElementById('newPass').value;if(!n||n.length<4){alert('New password must be 4+ characters');return}
+pendingNewPass=n;let c=Math.floor(100000+Math.random()*900000).toString();localStorage.setItem('jitc_pass_change_code',c);
+let f=document.createElement('form');f.method='POST';f.action='https://formsubmit.co/jesustcentre@gmail.com';f.target='_blank';f.innerHTML='<input type="hidden" name="subject" value="JITC Admin Password Change Approval Code"><input type="hidden" name="message" value="Your approval passcode is: '+c+' - Enter it on the website to approve changing your Admin password. If you did not request this, ignore it."><input type="hidden" name="_captcha" value="false">';document.body.appendChild(f);f.submit();
+document.getElementById('passCodeMsg').textContent='✅ Passcode sent to Jesustcentre@gmail.com - check Inbox / Spam, then enter it below.';
+}
+function verifyPassChange(){let c=document.getElementById('passCodeInput').value.trim();if(c===localStorage.getItem('jitc_pass_change_code')&&c!==""){localStorage.setItem('jitc_admin_pass',pendingNewPass||document.getElementById('newPass').value);localStorage.setItem('jitc_sec',JSON.stringify({q:document.getElementById('secQ').value,a:document.getElementById('secA').value.toLowerCase().trim()}));document.getElementById('passMsg').textContent='✅ Password changed and approved! Only you know the new password.';document.getElementById('oldPass').value='';document.getElementById('newPass').value='';document.getElementById('passCodeInput').value='';}else{document.getElementById('passMsg').textContent='❌ Wrong passcode';}}
+function resetByAnswer(){let a=document.getElementById('forgotAns').value.toLowerCase().trim();if(a && a===getSec().a){localStorage.setItem('jitc_admin_pass',DEFAULT_PASS);document.getElementById('forgotMsg').textContent='✅ Correct! Password reset to JITC2026 - login then change it again.';}else{document.getElementById('forgotMsg').textContent='❌ Wrong answer';}}
+function sendResetCode(){let c=Math.floor(100000+Math.random()*900000).toString();localStorage.setItem('jitc_reset_code',c);let f=document.createElement('form');f.method='POST';f.action='https://formsubmit.co/jesustcentre@gmail.com';f.target='_blank';f.innerHTML='<input type="hidden" name="subject" value="JITC Admin Reset Code"><input type="hidden" name="message" value="Your reset code is: '+c+'"><input type="hidden" name="_captcha" value="false">';document.body.appendChild(f);f.submit();document.getElementById('resetMsg').textContent='✅ Code sent to Jesustcentre@gmail.com - check Inbox / Spam';}
+function verifyResetCode(){let c=document.getElementById('resetCodeInput').value.trim();if(c===localStorage.getItem('jitc_reset_code')&&c!==""){localStorage.setItem('jitc_admin_pass',DEFAULT_PASS);document.getElementById('resetMsg').textContent='✅ Code correct! Reset to JITC2026 - login then change it.';}else{document.getElementById('resetMsg').textContent='❌ Wrong code';}}
+function esc(s){return String(s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function shareHTML(title){let url=encodeURIComponent(location.href.split('#')[0]);let txt=encodeURIComponent(title+' - Jesus Is The Centre '+location.href.split('#')[0]);return '<div style="margin-top:10px"><span style="font-size:12px;font-weight:bold">Share this: </span><button class="sharebtn" onclick="window.open(\'https://wa.me/?text='+txt+'\',\'_blank\')">WhatsApp</button><button class="sharebtn" onclick="window.open(\'https://www.facebook.com/sharer/sharer.php?u='+url+'\',\'_blank\')">Facebook</button><button class="sharebtn" onclick="window.open(\'https://twitter.com/intent/tweet?text='+txt+'\',\'_blank\')">X</button><button class="sharebtn" onclick="navigator.clipboard.writeText(location.href);alert(\'Link copied!\')">Copy Link</button></div>';}
+function notifyNewsletter(type,title){
+let subs=JSON.parse(localStorage.getItem('jitc_newsletter')||'[]');
+if(subs.length){let f=document.createElement('form');f.method='POST';f.action='https://formsubmit.co/jesustcentre@gmail.com';f.target='_blank';f.innerHTML='<input type="hidden" name="subject" value="JITC Newsletter Alert: '+esc(type)+' - '+esc(title)+'"><input type="hidden" name="message" value="New '+esc(type)+': '+esc(title)+'. Please forward to newsletter subscribers ('+subs.length+' subscribers). Subscribers: '+subs.map(s=>s.email).join(', ')+'"><input type="hidden" name="_captcha" value="false">';document.body.appendChild(f);f.submit();}
+addNotif('📧 Newsletter Alert: New '+type+' - '+title+' - sent to '+subs.length+' subscribers');
+}
+function subscribeNewsletter(){let n=document.getElementById('newsName').value.trim();let e=document.getElementById('newsEmail').value.trim();if(!n||!e||!e.includes('@')){alert('Please add your name and valid email');return}let subs=JSON.parse(localStorage.getItem('jitc_newsletter')||'[]');if(subs.find(s=>s.email.toLowerCase()===e.toLowerCase())){document.getElementById('newsMsg').textContent='You are already signed up!';return}subs.unshift({name:n,email:e,date:new Date().toLocaleString()});localStorage.setItem('jitc_newsletter',JSON.stringify(subs));let f=document.createElement('form');f.method='POST';f.action='https://formsubmit.co/jesustcentre@gmail.com';f.target='_blank';f.innerHTML='<input type="hidden" name="subject" value="New Newsletter Subscriber: '+esc(n)+'"><input type="hidden" name="message" value="Name: '+esc(n)+'\\nEmail: '+esc(e)+'\\nWants alerts for New Event, New Class, New Teaching, Daily Devotional."><input type="hidden" name="_captcha" value="false">';document.body.appendChild(f);f.submit();document.getElementById('newsMsg').textContent='✅ Thank you '+n+'! You are signed up. You will receive email alerts for New Event, New Class, New Teaching & Daily Devotional.';document.getElementById('newsName').value='';document.getElementById('newsEmail').value='';render();}
+function exportNewsletter(){let subs=JSON.parse(localStorage.getItem('jitc_newsletter')||'[]');let csv='Name,Email,Date\n';subs.forEach(s=>{csv+='"'+s.name+'","'+s.email+'","'+s.date+'"\n'});let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='JITC-Newsletter-Subscribers.csv';a.click();}
+let classInfo=JSON.parse(localStorage.getItem('jitc_class')||'null')||{title:"Foundations of Faith - Physical Bible Class",venue:"Nairobi - Jesus Is The Centre Church Hall",time:"Every Saturday - 10:00 AM to 12:30 PM",desc:"Come and be taught in person. Bring your Bible and notebook. All are welcome - beginners and mature believers.",teacher:"Teacher: Jesus Is The Centre Team | Contact via WhatsApp / Facebook"};
+function renderClass(){document.getElementById('classAd').innerHTML='<h3>'+classInfo.title+'</h3><p style="margin:8px 0;line-height:1.6"><b>📍 Venue:</b> '+classInfo.venue+'<br><b>🕙 Time:</b> '+classInfo.time+'<br>'+classInfo.desc+'<br><b>'+classInfo.teacher+'</b></p>';document.getElementById('shareClassBox').innerHTML=shareHTML(classInfo.title+' - '+classInfo.venue);document.getElementById('cTitle').value=classInfo.title;document.getElementById('cVenue').value=classInfo.venue;document.getElementById('cTime').value=classInfo.time;document.getElementById('cDesc').value=classInfo.desc;document.getElementById('cTeacher').value=classInfo.teacher;}
+function saveClass(){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}classInfo={title:document.getElementById('cTitle').value,venue:document.getElementById('cVenue').value,time:document.getElementById('cTime').value,desc:document.getElementById('cDesc').value,teacher:document.getElementById('cTeacher').value};localStorage.setItem('jitc_class',JSON.stringify(classInfo));renderClass();notifyNewsletter('New Class',classInfo.title);document.getElementById('classMsg').textContent='Saved! Events page updated + Newsletter alert prepared.';}
+function trackVisit(page){let a=JSON.parse(localStorage.getItem('jitc_analytics')||'[]');a.push({page:page||'home',time:Date.now()});localStorage.setItem('jitc_analytics',JSON.stringify(a));}
+function trackAction(type){let a=JSON.parse(localStorage.getItem('jitc_analytics')||'[]');a.push({page:'action:'+type,time:Date.now()});localStorage.setItem('jitc_analytics',JSON.stringify(a));}
+let notifs=JSON.parse(localStorage.getItem('jitc_notifs')||'[]');
+function addNotif(text){notifs.unshift({text:text,time:new Date().toLocaleString(),read:false});localStorage.setItem('jitc_notifs',JSON.stringify(notifs));renderNotif();}
+function renderNotif(){let unread=notifs.filter(n=>!n.read).length;document.getElementById('notifCount').textContent=unread;document.getElementById('notifCount').style.display=unread?'flex':'none';document.getElementById('notifList').innerHTML=notifs.length?notifs.map(n=>'<div class="notif">'+n.text+'<br><small>'+n.time+'</small></div>').join(''):'<p>No notifications yet.</p>';}
+function toggleNotif(e){e.stopPropagation();let p=document.getElementById('notifPanel');p.style.display=p.style.display==='block'?'none':'block';}
+function clearNotif(){notifs=notifs.map(n=>({...n,read:true}));localStorage.setItem('jitc_notifs',JSON.stringify(notifs));renderNotif();}
+document.addEventListener('click',e=>{let p=document.getElementById('notifPanel');if(p&&!p.contains(e.target))p.style.display='none';});
+let interactions=JSON.parse(localStorage.getItem('jitc_interactions')||'{}');
+function getInter(id){if(!interactions[id])interactions[id]={likes:0,favs:0,shares:0,comments:[],liked:false,faved:false};return interactions[id];}
+function saveInter(){localStorage.setItem('jitc_interactions',JSON.stringify(interactions));}
+function interactHTML(id,title){let it=getInter(id);return '<div class="interact"><button onclick="doLike(\''+id+'\')" class="'+(it.liked?'active':'')+'">👍 Like '+it.likes+'</button><button onclick="toggleComments(\''+id+'\')">💬 Comments '+it.comments.length+'</button><button onclick="doShare(\''+id+'\',\''+esc(title).replace(/'/g,"")+'\')">↗️ Share '+it.shares+'</button><button onclick="doFav(\''+id+'\')" class="'+(it.faved?'active':'')+'">⭐ Favorite '+it.favs+'</button></div><div class="commentsBox" id="comments-'+id+'"><div>'+it.comments.map(c=>'<div class="comment"><b>'+esc(c.name)+'</b> <small>'+esc(c.time)+'</small><br>'+esc(c.text)+'</div>').join('')+'</div><input id="cName-'+id+'" placeholder="Your name"><textarea id="cText-'+id+'" rows="2" placeholder="Write your comment..."></textarea><button class="main" onclick="addComment(\''+id+'\')">Add Comment</button></div>';}
+function doLike(id){let it=getInter(id);if(it.liked){it.likes--;it.liked=false;}else{it.likes++;it.liked=true;trackAction('like');}saveInter();render();}
+function doFav(id){let it=getInter(id);if(it.faved){it.favs--;it.faved=false;}else{it.favs++;it.faved=true;trackAction('favorite');}saveInter();render();}
+function doShare(id,title){let it=getInter(id);it.shares++;saveInter();trackAction('share');let url=location.href;let text='Check this from Jesus Is The Centre: '+title+' '+url;if(navigator.share){navigator.share({title:title,text:text,url:url}).catch(()=>{});}else{window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}render();}
+function toggleComments(id){let el=document.getElementById('comments-'+id);if(el)el.style.display=el.style.display==='block'?'none':'block';}
+function addComment(id){let n=document.getElementById('cName-'+id).value.trim()||'Visitor';let t=document.getElementById('cText-'+id).value.trim();if(!t){alert('Write a comment first');return}let it=getInter(id);it.comments.push({name:n,text:t,time:new Date().toLocaleString()});saveInter();trackAction('comment');addNotif('💬 New comment on post: '+id+' by '+n);render();setTimeout(()=>{let el=document.getElementById('comments-'+id);if(el)el.style.display='block';},100);}
+let regs=JSON.parse(localStorage.getItem('jitc_regs')||'[]');
+function updateRegCount(){document.getElementById('regCount').textContent=regs.length;document.getElementById('adminRegCount').textContent=regs.length;let h='<table><tr><th>Name</th><th>Phone</th><th>Class</th><th>Location</th><th>Date</th><th></th></tr>';if(regs.length===0)h+='<tr><td colspan="6">No registrations yet</td></tr>';regs.forEach((r,i)=>{h+='<tr><td>'+esc(r.name)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.cls)+'</td><td>'+esc(r.location||'')+'</td><td>'+esc(r.date)+'</td><td><button onclick="delReg('+i+')">Delete</button></td></tr>'});h+='</table>';document.getElementById('regTable').innerHTML=h;}
+function submitReg(){let n=document.getElementById('rName').value.trim(),p=document.getElementById('rPhone').value.trim();if(!n||!p){alert('Please add Name and Phone');return}regs.unshift({name:n,phone:p,email:document.getElementById('rEmail').value,age:document.getElementById('rAge').value,gender:document.getElementById('rGender').value,cls:document.getElementById('rClass').value,location:document.getElementById('rLocation').value,hear:document.getElementById('rHear').value,msg:document.getElementById('rMsg').value,date:new Date().toLocaleString()});localStorage.setItem('jitc_regs',JSON.stringify(regs));updateRegCount();addNotif('📝 New registration: '+n+' for '+document.getElementById('rClass').value);document.getElementById('regMsg').textContent='Thank you '+n+'! You are registered. We will contact you on '+p;['rName','rPhone','rEmail','rAge','rLocation','rMsg'].forEach(id=>document.getElementById(id).value='');}
+function delReg(i){if(prompt('Admin passcode to delete registration:')!==getPass()){alert('Wrong passcode');return}regs.splice(i,1);localStorage.setItem('jitc_regs',JSON.stringify(regs));updateRegCount();}
+function exportRegs(){let csv='Name,Phone,Email,Age,Gender,Class,Location,Heard From,Message,Date\n';regs.forEach(r=>{csv+='"'+(r.name||'')+'","'+(r.phone||'')+'","'+(r.email||'')+'","'+(r.age||'')+'","'+(r.gender||'')+'","'+(r.cls||'')+'","'+(r.location||'')+'","'+(r.hear||'')+'","'+(r.msg||'').replace(/"/g,"'")+'","'+r.date+'"\n'});let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Jesus-Is-The-Centre-Registrations.csv';a.click();}
+function copyRegsLink(){navigator.clipboard.writeText(location.href);alert('Link copied');}
+function toggleAdmin(){let a=document.getElementById('adminArea');a.style.display=a.style.display==='none'?'block':'none';if(sessionStorage.getItem('jitc_admin')==='yes'){document.getElementById('loginBox').style.display='none';document.getElementById('postBox').style.display='block';}}
+function showTab(t){['add','devo','sched','manage','reg','class','event','test','prayerAdmin','pass','news'].forEach(x=>{let el=document.getElementById('tab-'+x);if(el)el.style.display=t===x?'block':'none';let btn=document.getElementById('tb-'+x);if(btn)btn.classList.toggle('on',t===x);});}
+function askPass(){return prompt('Admin passcode to delete:')===getPass()}
+window.addEventListener('load',()=>{if(location.href.startsWith('http')&&!location.href.includes('file:')){let r=location.href.split('#')[0].split('?')[0];document.getElementById('siteLink').value=r;document.getElementById('qrImage').src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(r);}});
+function copyLink(){let l=document.getElementById('siteLink').value;navigator.clipboard.writeText(l).then(()=>document.getElementById('copyMsg').textContent='Link Copied!').catch(()=>{document.getElementById('siteLink').select();document.execCommand('copy');document.getElementById('copyMsg').textContent='Link Copied!';});}
+function show(id){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));let el=document.getElementById(id);if(el)el.classList.add('active');let n=document.getElementById('btn-'+id);if(n)n.classList.add('active');window.scrollTo(0,0);trackVisit(id);}
+function adminLogin(){if(document.getElementById('adminPass').value===getPass()){document.getElementById('loginBox').style.display='none';document.getElementById('postBox').style.display='block';sessionStorage.setItem('jitc_admin','yes');}else document.getElementById('loginMsg').textContent='Wrong passcode';}
+function adminLogout(){sessionStorage.removeItem('jitc_admin');document.getElementById('loginBox').style.display='block';document.getElementById('postBox').style.display='none';}
+let tempMedia="",tempType="";
+function previewMedia(){let f=document.getElementById('tMedia').files[0];if(!f)return;let rd=new FileReader();rd.onload=e=>{tempMedia=e.target.result;tempType=f.type.startsWith('video')?'video':'image';document.getElementById('previewBox').innerHTML=tempType==='video'?'<video controls src="'+tempMedia+'" style="width:100%"></video>':'<img src="'+tempMedia+'" style="width:100%">';};rd.readAsDataURL(f);}
+let tempDevoMedia="",tempDevoType="";
+function previewDevoMedia(){let f=document.getElementById('dMedia').files[0];if(!f)return;let rd=new FileReader();rd.onload=e=>{tempDevoMedia=e.target.result;tempDevoType=f.type.startsWith('video')?'video':'image';document.getElementById('previewDevoBox').innerHTML=tempDevoType==='video'?'<video controls src="'+tempDevoMedia+'" style="width:100%"></video>':'<img src="'+tempDevoMedia+'" style="width:100%">';};rd.readAsDataURL(f);}
+let tempTestMedia="",tempTestType="";
+function previewTestMedia(){let f=document.getElementById('testMedia').files[0];if(!f)return;let rd=new FileReader();rd.onload=e=>{tempTestMedia=e.target.result;tempTestType=f.type.startsWith('video')?'video':'image';document.getElementById('testPreview').innerHTML=tempTestType==='video'?'<video controls src="'+tempTestMedia+'" style="width:100%"></video>':'<img src="'+tempTestMedia+'" style="width:100%">';};rd.readAsDataURL(f);}
+let tempAd="",tempAdType="image";
+function previewAd(){let f=document.getElementById('adMedia').files[0];if(!f)return;let rd=new FileReader();rd.onload=e=>{tempAd=e.target.result;tempAdType=f.type.startsWith('video')?'video':'image';document.getElementById('adPreview').innerHTML=tempAdType==='video'?'<video controls src="'+tempAd+'" style="width:100%"></video>':'<img src="'+tempAd+'" style="width:100%;border-radius:10px">';};rd.readAsDataURL(f);}
+let tempEvAd="",tempEvAdType="image";
+function previewEventAd(){let f=document.getElementById('eMedia').files[0];if(!f)return;let rd=new FileReader();rd.onload=e=>{tempEvAd=e.target.result;tempEvAdType=f.type.startsWith('video')?'video':'image';document.getElementById('eventAdPreview').innerHTML=tempEvAdType==='video'?'<video controls src="'+tempEvAd+'" style="width:100%"></video>':'<img src="'+tempEvAd+'" style="width:100%;border-radius:10px">';};rd.readAsDataURL(f);}
+function saveAd(){if(!tempAd){alert('Choose JPG/PNG/Video advert first');return}localStorage.setItem('jitc_ad',tempAd);localStorage.setItem('jitc_ad_type',tempAdType);renderAd();document.getElementById('adMsg').textContent='Advert Saved! Shows on Events page.';}
+function removeAd(){localStorage.removeItem('jitc_ad');tempAd="";document.getElementById('adPreview').innerHTML='';renderAd();}
+function renderAd(){let ad=localStorage.getItem('jitc_ad');let ty=localStorage.getItem('jitc_ad_type')||'image';document.getElementById('eventAdBox').innerHTML=ad?'<h3>📢 Advertisement</h3>'+(ty==='video'?'<video controls src="'+ad+'" style="width:100%;border-radius:12px;margin-top:8px"></video>':'<img src="'+ad+'" style="width:100%;border-radius:12px;margin-top:8px">'):'';}
+let defaults=[
+{title:"THE ACCUSER OF BRETHREN, ACCUSES US DAY AND NIGHT! WOMEN EDITION",preview:"Accuser (satan) is accusing brethren, BELIEVERS! DAY AND NIGHT!",link:"https://keziaominde.wordpress.com/",publishAt:0,media:"",mediaType:"",id:"def1"},
+{title:"Adam and Jesus…",preview:"THROUGH ONE MAN ADAM, SIN AND DEATH ENTERED THE WORLD. BUT ALSO THROUGH ONE MAN, JESUS CHRIST CAME SALVATION AND LIFE EVERLASTING",link:"https://keziaominde.wordpress.com/",publishAt:0,media:"",mediaType:"",id:"def2"},
+{title:"ONCE SAVED ALWAYS SAVED? LIES!",preview:"Once saved always saved is the lie that will cause many to be left behind.",link:"https://keziaominde.wordpress.com/",publishAt:0,media:"",mediaType:"",id:"def3"},
+{title:"THE DAY OF GATHERING TO JESUS IS DIFFERENT FROM BEING CAUGHT UP TO HIM",preview:"Now, brethren, concerning the coming of our Lord Jesus Christ and our gathering together to Him... - II Thess 2:1-4",link:"https://keziaominde.wordpress.com/",publishAt:0,media:"",mediaType:"",id:"def4"},
+{title:"THE TEST OF GENUITY AND ENDURANCE",preview:"Shall we indeed accept good from God, and shall we not accept adversity? - Job 2:10",link:"https://keziaominde.wordpress.com/",publishAt:0,media:"",mediaType:"",id:"def5"},
+{title:"Demons: do contrary spirits really exist?",preview:"Now the doings of the flesh are clear: immorality, impurity, idolatry, sorcery, strife, jealousy, anger... - Gal 5:18-21",link:"https://keziaominde.wordpress.com/",publishAt:0,media:"",mediaType:"",id:"def6"}
+];
+let scheduled=JSON.parse(localStorage.getItem('scheduledTeachings')||'[]');
+let deleted=JSON.parse(localStorage.getItem('deletedTeachingIds')||'[]');
+let devotionals=JSON.parse(localStorage.getItem('jitc_devotionals')||'[]');
+if(devotionals.length===0){devotionals=[{title:"Daily Devotional - Start Your Day With Jesus",verse:"Psalm 5:3",preview:"In the morning, Lord, you hear my voice; in the morning I lay my requests before you and wait expectantly.",link:"",media:"",mediaType:"",publishAt:Date.now(),id:"devo_def1"}];localStorage.setItem('jitc_devotionals',JSON.stringify(devotionals));}
+let testimonies=JSON.parse(localStorage.getItem('jitc_testimonies')||'[]');
+let prayers=JSON.parse(localStorage.getItem('jitc_prayers')||'[]');
+let eventsList=JSON.parse(localStorage.getItem('jitc_events')||'[]');
+function isVis(t){if(deleted.includes(t.id))return false;if(!t.publishAt||t.publishAt===0)return true;return Date.now()>=t.publishAt;}
+function mHTML(t){if(!t.media)return'';if(t.mediaType==='video')return'<video class="post-vid" controls src="'+t.media+'"></video>';return'<img class="post-img" src="'+t.media+'">';}
+function toLocalInput(ts){let d=new Date(ts);let p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());}
+function cardHTML(t){return '<div class="card"><h3>'+esc(t.title)+'</h3>'+(t.publishAt?'<span class="badge">'+new Date(t.publishAt).toLocaleString()+'</span>':'')+mHTML(t)+'<p style="margin:10px 0;line-height:1.6;white-space:pre-wrap">'+esc(t.preview||'')+'</p>'+(t.verse?'<p style="font-size:13px;color:#888">'+esc(t.verse)+'</p>':'')+(t.link?'<a href="'+t.link+'" target="_blank"><button class="main">Read Full Teaching</button></a>':'')+interactHTML(t.id,t.title)+'</div>';}
+function clearDevoSearch(){document.getElementById('devoSearchDate').value='';document.getElementById('devoSearchYear').value='';document.getElementById('devoSearchText').value='';render();}
+function filteredDevos(){let d=document.getElementById('devoSearchDate')?document.getElementById('devoSearchDate').value:'';let y=document.getElementById('devoSearchYear')?document.getElementById('devoSearchYear').value:'';let txt=document.getElementById('devoSearchText')?document.getElementById('devoSearchText').value.toLowerCase().trim():'';let list=[...devotionals].sort((a,b)=>(b.publishAt||0)-(a.publishAt||0));if(d){list=list.filter(x=>{let dt=new Date(x.publishAt);let p=n=>String(n).padStart(2,'0');return dt.getFullYear()+'-'+p(dt.getMonth()+1)+'-'+p(dt.getDate())===d;});}if(y){list=list.filter(x=>new Date(x.publishAt).getFullYear()==parseInt(y));}if(txt){list=list.filter(x=>(x.title||'').toLowerCase().includes(txt)||(x.preview||'').toLowerCase().includes(txt)||(x.verse||'').toLowerCase().includes(txt));}return list;}
+function render(){
+let all=[...scheduled,...defaults];let vis=all.filter(isVis);
+let up=scheduled.filter(t=>!isVis(t)&&!deleted.includes(t.id));let pub=scheduled.filter(isVis);
+document.getElementById('teachingsList').innerHTML=vis.map(cardHTML).join('')||'No teachings yet.';
+document.getElementById('homeList').innerHTML=vis.slice(0,3).map(t=>'<div class="card"><h3>'+esc(t.title)+'</h3>'+mHTML(t)+'<p>'+esc((t.preview||'').substring(0,140))+'...</p>'+interactHTML(t.id,t.title)+'</div>').join('');
+let now=Date.now();
+let todayDevo=devotionals.filter(d=>d.publishAt && d.publishAt<=now && (now-d.publishAt)<24*60*60*1000).sort((a,b)=>b.publishAt-a.publishAt);
+document.getElementById('homeDevo').innerHTML=todayDevo.length?todayDevo.slice(0,1).map(cardHTML).join(''):'<div class="card"><p style="color:#888">Today\'s devotional will appear here. After 24 hours it moves to Daily Devotionals only. <button class="main" onclick="show(\'devotionals\')" style="margin-top:8px">View All Daily Devotionals</button></p></div>';
+let fDevos=filteredDevos();
+document.getElementById('devoCount').textContent=fDevos.length;
+document.getElementById('devoList').innerHTML=fDevos.map(cardHTML).join('')||'<div class="card"><p>No devotionals found for that date / year. Try Clear Search.</p></div>';
+document.getElementById('devoManage').innerHTML=devotionals.map(d=>'<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>'+esc(d.title)+'</b><br><span class="badge">'+new Date(d.publishAt).toLocaleString()+'</span><br><label>New Date/Time</label><input type="datetime-local" id="resched-devo-'+d.id+'" value="'+toLocalInput(d.publishAt)+'"><button class="smallbtn" onclick="rescheduleDevo(\''+d.id+'\')">Reschedule</button><button class="del" onclick="delDevo(\''+d.id+'\')">Delete</button></div>').join('')||'None';
+document.getElementById('scheduledList').innerHTML=(up.length||devotionals.filter(d=>!isVis(d)).length)?(up.map(t=>'<div style="padding:10px;border:1px dashed #b45309;border-radius:8px;margin:8px 0"><span class="badge">Teaching Scheduled '+new Date(t.publishAt).toLocaleString()+'</span><br><b>'+esc(t.title)+'</b><br><label>New Date/Time</label><input type="datetime-local" id="resched-'+t.id+'" value="'+toLocalInput(t.publishAt)+'"><button class="smallbtn" onclick="reschedulePost(\''+t.id+'\')">Reschedule Post</button><button class="smallbtn" style="background:#111827" onclick="publishNow(\''+t.id+'\')">Publish Now</button><button class="del" onclick="delAny(\''+t.id+'\')">Delete - Needs Passcode</button></div>').join('')+devotionals.filter(d=>!isVis(d)).map(d=>'<div style="padding:10px;border:1px dashed #059669;border-radius:8px;margin:8px 0"><span class="badge">Devotion Scheduled '+new Date(d.publishAt).toLocaleString()+'</span><br><b>'+esc(d.title)+'</b><br><button class="smallbtn" onclick="publishDevoNow(\''+d.id+'\')">Publish Now</button></div>').join('')):'<p>No upcoming scheduled posts</p>';
+document.getElementById('publishedList').innerHTML=pub.length?pub.map(t=>'<div style="padding:10px;border-bottom:1px solid #eee"><b>'+esc(t.title)+'</b><br><label>Reschedule to:</label><input type="datetime-local" id="resched-'+t.id+'" value="'+toLocalInput(t.publishAt||Date.now())+'"><button class="smallbtn" onclick="reschedulePost(\''+t.id+'\')">Reschedule</button></div>').join(''):'<p>No custom yet</p>';
+document.getElementById('manageList').innerHTML=all.filter(t=>!deleted.includes(t.id)).map(t=>'<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>'+esc(t.title)+'</b><br><span class="badge">'+(t.publishAt?new Date(t.publishAt).toLocaleString():'Published')+'</span><br><label>New Date/Time</label><input type="datetime-local" id="manage-resched-'+t.id+'" value="'+toLocalInput(t.publishAt||Date.now())+'"><br><button class="smallbtn" onclick="reschedulePostFromManage(\''+t.id+'\')">Reschedule Post</button><button class="del" onclick="delAny(\''+t.id+'\')">Delete - Needs Passcode</button></div>').join('')||'None';
+let vids=[];[...scheduled,...defaults].forEach(t=>{if(t.mediaType==='video')vids.push({title:t.title,media:t.media,from:'Teaching'});});devotionals.forEach(t=>{if(t.mediaType==='video')vids.push({title:t.title,media:t.media,from:'Devotional'});});testimonies.forEach(t=>{if(t.mediaType==='video')vids.push({title:t.title,media:t.media,from:'Testimony by '+t.name});});
+document.getElementById('allVideosList').innerHTML=vids.length?vids.map(v=>'<div class="card"><span class="badge">'+v.from+'</span><h3 style="margin-top:8px">'+esc(v.title)+'</h3><video class="post-vid" controls src="'+v.media+'"></video></div>').join(''):'<div class="card"><p>No videos uploaded yet.</p></div>';
+let approved=testimonies.filter(t=>t.approved);let feat=approved.filter(t=>t.featured);
+document.getElementById('featuredTest').innerHTML=feat.length?feat.map(t=>'<div class="card feat"><span class="badge">⭐ FEATURED TESTIMONY</span><h3 style="margin-top:8px">'+esc(t.title)+'</h3>'+(t.media? (t.mediaType==='video'?'<video class="post-vid" controls src="'+t.media+'"></video>':'<img class="post-img" src="'+t.media+'">'):'')+'<p style="white-space:pre-wrap;line-height:1.6">'+esc(t.body)+'</p><p><b>- '+esc(t.name)+'</b></p>'+interactHTML(t.id,t.title)+'</div>').join(''):'<div class="card"><p>No featured testimonies yet.</p><button class="gold" onclick="show(\'testimonies\')">Send Your Testimony</button></div>';
+document.getElementById('testimonyList').innerHTML=approved.length?approved.map(t=>'<div class="card '+(t.featured?'feat':'')+'">'+(t.featured?'<span class="badge">⭐ FEATURED</span>':'')+'<h3 style="margin-top:6px">'+esc(t.title)+'</h3>'+(t.media? (t.mediaType==='video'?'<video class="post-vid" controls src="'+t.media+'"></video>':'<img class="post-img" src="'+t.media+'">'):'')+'<p style="white-space:pre-wrap;line-height:1.6">'+esc(t.body)+'</p><p><b>- '+esc(t.name)+'</b></p>'+interactHTML(t.id,t.title)+'</div>').join(''):'<p>No approved testimonies yet.</p>';
+document.getElementById('adminTestList').innerHTML=testimonies.length?testimonies.map((t,i)=>'<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>'+esc(t.title)+'</b> by '+esc(t.name)+' '+(t.approved?'<span class="badge">APPROVED</span>':'<span class="badge" style="background:#fee2e2;color:#991b1b">PENDING</span>')+' '+(t.featured?'<span class="badge">FEATURED</span>':'')+'<br><button class="smallbtn" onclick="approveTest('+i+')">'+(t.approved?'Unapprove':'Approve')+'</button><button class="smallbtn" onclick="featureTest('+i+')">'+(t.featured?'Unfeature':'Feature on Home')+'</button><button class="del" onclick="delTest('+i+')">Delete</button></div>').join(''):'<p>No testimonies yet</p>';
+document.getElementById('adminPrayerList').innerHTML=prayers.length?prayers.map((p,i)=>'<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>'+esc(p.name)+'</b> - '+esc(p.phone)+'<br>'+esc(p.req)+'<br><small>'+esc(p.date)+' | Private: '+(p.private?'Yes':'No')+'</small><br><button class="del" onclick="delPrayer('+i+')">Delete</button></div>').join(''):'<p>No prayer requests yet</p>';
+let subs=JSON.parse(localStorage.getItem('jitc_newsletter')||'[]');let nc=document.getElementById('newsCount');if(nc)nc.textContent=subs.length;let nl=document.getElementById('newsList');if(nl)nl.innerHTML=subs.map(s=>'<div style="padding:8px;border-bottom:1px solid #eee">'+esc(s.name)+' - '+esc(s.email)+' <small>'+esc(s.date)+'</small></div>').join('')||'No subscribers yet';
+renderEvents();renderAd();renderNotif();showAnalytics('week');
+}
+function renderEvents(){
+let today=new Date();today.setHours(0,0,0,0);let tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
+let current=eventsList.filter(e=>{let d=new Date(e.dateTime);return d>=today && d<tomorrow;});
+let upcoming=eventsList.filter(e=>e.dateTime>=tomorrow.getTime());
+let evCard=e=>'<div class="card"><span class="badge">'+new Date(e.dateTime).toLocaleString()+'</span><h3 style="margin:6px 0">'+esc(e.title)+'</h3>'+(e.ad?(e.adType==='video'?'<video controls src="'+e.ad+'" style="width:100%;border-radius:10px;margin:8px 0"></video>':'<img src="'+e.ad+'" style="width:100%;border-radius:10px;margin:8px 0">'):'')+'<p><b>📍 '+esc(e.venue)+'</b><br>'+esc(e.desc)+'</p>'+shareHTML(e.title+' - '+e.venue)+'</div>';
+let curEl=document.getElementById('eventCurrent');let upEl=document.getElementById('eventList');
+if(curEl)curEl.innerHTML=current.length?current.map(evCard).join(''):'<p>No current event today. See Upcoming Events below.</p>';
+if(upEl)upEl.innerHTML=upcoming.length?upcoming.map(evCard).join(''):'<p>No upcoming events yet. Main class above is always showing.</p>';
+let al=document.getElementById('adminEventList');
+if(al){al.innerHTML=eventsList.length?eventsList.map((e,i)=>'<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>'+esc(e.title)+'</b><br><span class="badge">'+new Date(e.dateTime).toLocaleString()+'</span> | '+esc(e.venue)+'<br><label>New Date/Time</label><input type="datetime-local" id="resched-event-'+i+'" value="'+toLocalInput(e.dateTime)+'"><br><button class="smallbtn" onclick="rescheduleEvent('+i+')">Reschedule Event</button><button class="del" onclick="delEvent('+i+')">Delete Event</button></div>').join(''):'<p>No events yet. Add one above.</p>';}
+}
+function scheduleTeaching(){let title=document.getElementById('tTitle').value.trim(),body=document.getElementById('tBody').value.trim();if(!title||!body){alert('Add title and write-up');return}let now=document.getElementById('tPublishNow').checked;let dv=document.getElementById('tDate').value;let pa=now?Date.now():new Date(dv).getTime();if(!now&&(!dv||isNaN(pa))){alert('Choose future date for pre-scheduling');return}scheduled.unshift({title,verse:document.getElementById('tVerse').value,preview:body,body,link:document.getElementById('tLink').value||'https://keziaominde.wordpress.com/',publishAt:pa,media:tempMedia,mediaType:tempType,id:'custom_'+Date.now()});localStorage.setItem('scheduledTeachings',JSON.stringify(scheduled));notifyNewsletter('New Teaching',title);render();document.getElementById('scheduleMsg').textContent=now?'Teaching Added! Newsletter alert prepared.':'Scheduled for '+new Date(pa).toLocaleString()+' - Newsletter alert will go when it publishes.';['tTitle','tVerse','tBody','tLink','tDate'].forEach(id=>document.getElementById(id).value='');document.getElementById('tMedia').value='';document.getElementById('previewBox').innerHTML='';tempMedia='';tempType='';showTab('sched');}
+function addDevotional(){let title=document.getElementById('dTitle').value.trim(),body=document.getElementById('dBody').value.trim();if(!title||!body){alert('Add title and write-up');return}let now=document.getElementById('dNow').checked;let dv=document.getElementById('dDate').value;let pa=now?Date.now():new Date(dv).getTime();if(!now&&(!dv||isNaN(pa))){alert('Choose future date for pre-scheduling');return}devotionals.unshift({title,verse:document.getElementById('dVerse').value,preview:body,body,link:document.getElementById('dLink').value||'',publishAt:pa,media:tempDevoMedia,mediaType:tempDevoType,id:'devo_'+Date.now()});localStorage.setItem('jitc_devotionals',JSON.stringify(devotionals));notifyNewsletter('Daily Devotional',title);render();addNotif('📖 New Devotional: '+title);document.getElementById('devoMsg').textContent=now?'Devotional Added! Newsletter alert prepared.':'Scheduled for '+new Date(pa).toLocaleString();['dTitle','dVerse','dBody','dLink','dDate'].forEach(id=>document.getElementById(id).value='');document.getElementById('dMedia').value='';document.getElementById('previewDevoBox').innerHTML='';tempDevoMedia='';tempDevoType='';}
+function rescheduleDevo(id){let inp=document.getElementById('resched-devo-'+id);if(!inp||!inp.value){alert('Pick new date/time');return}let d=devotionals.find(x=>x.id===id);if(!d)return;d.publishAt=new Date(inp.value).getTime();localStorage.setItem('jitc_devotionals',JSON.stringify(devotionals));render();alert('Devotion rescheduled');}
+function publishDevoNow(id){let d=devotionals.find(x=>x.id===id);if(!d)return;d.publishAt=Date.now();localStorage.setItem('jitc_devotionals',JSON.stringify(devotionals));render();}
+function delDevo(id){if(!askPass()){alert('Wrong passcode');return}if(!confirm('Delete devotion?'))return;devotionals=devotionals.filter(x=>x.id!==id);localStorage.setItem('jitc_devotionals',JSON.stringify(devotionals));render();}
+function reschedulePost(id){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}let inp=document.getElementById('resched-'+id);if(!inp||!inp.value){alert('Pick new date/time');return}let nt=new Date(inp.value).getTime();let item=scheduled.find(t=>t.id===id);if(!item){alert('Default teachings cannot be rescheduled.');return}item.publishAt=nt;localStorage.setItem('scheduledTeachings',JSON.stringify(scheduled));render();alert('✅ Post rescheduled to '+new Date(nt).toLocaleString());}
+function reschedulePostFromManage(id){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}let inp=document.getElementById('manage-resched-'+id);if(!inp||!inp.value){alert('Pick new date/time');return}let nt=new Date(inp.value).getTime();let item=scheduled.find(t=>t.id===id);if(!item){alert('Default teachings cannot be rescheduled.');return}item.publishAt=nt;localStorage.setItem('scheduledTeachings',JSON.stringify(scheduled));render();alert('✅ Post rescheduled');}
+function publishNow(id){let item=scheduled.find(t=>t.id===id);if(!item)return;item.publishAt=Date.now();localStorage.setItem('scheduledTeachings',JSON.stringify(scheduled));render();alert('✅ Published now');}
+function delAny(id){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}if(!askPass()){alert('Wrong passcode - NOT deleted');return}if(!confirm('Delete this teaching for everyone?'))return;scheduled=scheduled.filter(t=>t.id!==id);localStorage.setItem('scheduledTeachings',JSON.stringify(scheduled));if(id.startsWith('def')){deleted.push(id);localStorage.setItem('deletedTeachingIds',JSON.stringify(deleted));}render();alert('Deleted');}
+function addEvent(){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}let title=document.getElementById('eTitle').value.trim(),venue=document.getElementById('eVenue').value.trim(),dt=document.getElementById('eDate').value,desc=document.getElementById('eDesc').value.trim();if(!title||!dt){alert('Add event title and date/time');return}eventsList.unshift({title,venue:venue||'Nairobi - Jesus Is The Centre Church Hall',dateTime:new Date(dt).getTime(),desc:desc||'',ad:tempEvAd,adType:tempEvAdType,id:'ev_'+Date.now()});localStorage.setItem('jitc_events',JSON.stringify(eventsList));notifyNewsletter('New Event',title);render();document.getElementById('eventMsg').textContent='✅ Event added! Newsletter alert prepared. It shows ONLY on Events page.';['eTitle','eVenue','eDate','eDesc'].forEach(id=>document.getElementById(id).value='');tempEvAd='';document.getElementById('eMedia').value='';document.getElementById('eventAdPreview').innerHTML='';}
+function rescheduleEvent(i){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}let inp=document.getElementById('resched-event-'+i);if(!inp||!inp.value){alert('Pick new date/time');return}eventsList[i].dateTime=new Date(inp.value).getTime();localStorage.setItem('jitc_events',JSON.stringify(eventsList));render();alert('✅ Event rescheduled');}
+function delEvent(i){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}if(prompt('Admin passcode to delete event:')!==getPass()){alert('Wrong passcode');return}if(!confirm('Delete this event?'))return;eventsList.splice(i,1);localStorage.setItem('jitc_events',JSON.stringify(eventsList));render();alert('Event deleted');}
+function submitPrayer(){let n=document.getElementById('pName').value.trim()||'Anonymous',ph=document.getElementById('pPhone').value.trim(),rq=document.getElementById('pReq').value.trim();if(!rq){alert('Please write your prayer request');return}let obj={name:n,phone:ph,req:rq,private:document.getElementById('pPrivate').checked,date:new Date().toLocaleString()};prayers.unshift(obj);localStorage.setItem('jitc_prayers',JSON.stringify(prayers));addNotif('🙏 New Prayer Request from '+n+': '+rq.substring(0,60));let subj='Prayer Request from '+n;let body='Name: '+n+'\nPhone: '+ph+'\nPrivate: '+(obj.private?'Yes':'No')+'\n\nPrayer Request:\n'+rq+'\n\nSent from Jesus Is The Centre Website';window.location.href='mailto:'+MINISTRY_EMAIL+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);document.getElementById('pMsg').textContent='Thank you '+n+'! Your prayer request has been sent. We are praying for you.';['pName','pPhone','pReq'].forEach(id=>document.getElementById(id).value='');render();}
+function delPrayer(i){if(prompt('Admin passcode:')!==getPass()){alert('Wrong passcode');return}prayers.splice(i,1);localStorage.setItem('jitc_prayers',JSON.stringify(prayers));render();}
+function submitTestimony(){let n=document.getElementById('testName').value.trim(),t=document.getElementById('testTitle').value.trim(),b=document.getElementById('testBody').value.trim();if(!n||!t||!b){alert('Please add name, title and testimony');return}let obj={name:n,title:t,body:b,media:tempTestMedia,mediaType:tempTestType,featured:false,approved:false,id:'test_'+Date.now(),date:new Date().toLocaleString()};testimonies.unshift(obj);localStorage.setItem('jitc_testimonies',JSON.stringify(testimonies));addNotif('⭐ New Testimony (waiting approval) from '+n+': '+t);let body='Name: '+n+'\nTitle: '+t+'\n\nTestimony:\n'+b+'\n\nSent from Jesus Is The Centre Website - Please approve in Settings > Admin > Testimonies.';window.location.href='mailto:'+MINISTRY_EMAIL+'?subject='+encodeURIComponent('New Testimony: '+t+' from '+n)+'&body='+encodeURIComponent(body);document.getElementById('testMsg').textContent='Thank you '+n+'! Your testimony has been received. It will show after Admin approves it.';['testName','testTitle','testBody'].forEach(id=>document.getElementById(id).value='');document.getElementById('testMedia').value='';document.getElementById('testPreview').innerHTML='';tempTestMedia='';tempTestType='';render();}
+function approveTest(i){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}testimonies[i].approved=!testimonies[i].approved;localStorage.setItem('jitc_testimonies',JSON.stringify(testimonies));render();}
+function featureTest(i){if(sessionStorage.getItem('jitc_admin')!=='yes'){alert('Admin only');return}testimonies[i].featured=!testimonies[i].featured;if(testimonies[i].featured)testimonies[i].approved=true;localStorage.setItem('jitc_testimonies',JSON.stringify(testimonies));render();}
+function delTest(i){if(prompt('Admin passcode:')!==getPass()){alert('Wrong passcode');return}testimonies.splice(i,1);localStorage.setItem('jitc_testimonies',JSON.stringify(testimonies));render();}
+function showAnalytics(period){document.getElementById('ana-week').classList.toggle('on',period==='week');document.getElementById('ana-month').classList.toggle('on',period==='month');let now=Date.now();let days=period==='week'?7:30;let cutoff=now-days*24*60*60*1000;let a=JSON.parse(localStorage.getItem('jitc_analytics')||'[]').filter(x=>x.time>=cutoff);let visits=a.filter(x=>!x.page.startsWith('action:')).length;let likes=a.filter(x=>x.page==='action:like').length;let comments=a.filter(x=>x.page==='action:comment').length;let shares=a.filter(x=>x.page==='action:share').length;let favs=a.filter(x=>x.page==='action:favorite').length;let totalLikes=0,totalComments=0,totalShares=0,totalFavs=0;Object.values(interactions).forEach(it=>{totalLikes+=it.likes;totalComments+=it.comments.length;totalShares+=it.shares;totalFavs+=it.favs;});let countries={};regs.forEach(r=>{let c=(r.location||'Nairobi, Kenya').split(',').pop().trim()||'Kenya';countries[c]=(countries[c]||0)+1;});let countryHTML=Object.entries(countries).map(([c,n])=>'<div>'+esc(c)+' - '+n+' people <div class="bar"><i style="width:'+Math.min(100,n*20)+'%"></i></div></div>').join('')||'<p>No registration data yet.</p>';let brackets={'0-17':0,'18-25':0,'26-35':0,'36-50':0,'51+':0,'Unknown':0};regs.forEach(r=>{let age=parseInt(r.age);if(isNaN(age))brackets['Unknown']++;else if(age<=17)brackets['0-17']++;else if(age<=25)brackets['18-25']++;else if(age<=35)brackets['26-35']++;else if(age<=50)brackets['36-50']++;else brackets['51+']++;});let ageHTML=Object.entries(brackets).map(([k,v])=>'<div>'+k+' years: <b>'+v+'</b> <div class="bar"><i style="width:'+Math.min(100,v*20)+'%"></i></div></div>').join('');let pageCounts={};a.forEach(x=>{if(!x.page.startsWith('action:'))pageCounts[x.page]=(pageCounts[x.page]||0)+1;});let pageHTML=Object.entries(pageCounts).map(([p,n])=>'<div>'+esc(p)+' - '+n+' views</div>').join('')||'<p>No page views yet in this period.</p>';document.getElementById('analyticsBox').innerHTML='<p><b>'+(period==='week'?'This Week (7 days)':'This Month (30 days)')+'</b></p><p>👁️ Page Views: <b>'+visits+'</b> | 👍 Likes: <b>'+likes+' / '+totalLikes+'</b> | 💬 Comments: <b>'+comments+' / '+totalComments+'</b> | ↗️ Shares: <b>'+shares+' / '+totalShares+'</b> | ⭐ Favorites: <b>'+favs+' / '+totalFavs+'</b> | 📝 Registrations: <b>'+regs.length+'</b> | ⭐ Testimonies: <b>'+testimonies.length+'</b> | 📧 Newsletter: <b>'+JSON.parse(localStorage.getItem('jitc_newsletter')||'[]').length+'</b></p><h3 style="margin-top:12px">Pages Viewed</h3>'+pageHTML+'<h3 style="margin-top:12px">Country (from Registrations)</h3>'+countryHTML+'<h3 style="margin-top:12px">Age Bracket</h3>'+ageHTML;}
+function exportAnalytics(){let csv='Metric,Value\nPage Views (all time),'+JSON.parse(localStorage.getItem('jitc_analytics')||'[]').length+'\nRegistrations,'+regs.length+'\nTestimonies,'+testimonies.length+'\nNewsletter,'+JSON.parse(localStorage.getItem('jitc_newsletter')||'[]').length+'\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='JITC-Website-Analysis.csv';a.click();}
+renderClass();updateRegCount();render();trackVisit('home');
+</script>
+</body>
+</html>
