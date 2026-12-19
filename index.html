@@ -8,15 +8,15 @@
 <link rel="apple-touch-icon" href="logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#faf5ec;--surface:#fffdf8;--ink:#2e1c10;--muted:#7a6552;--orange:#b4571a;--orange-dark:#8f4212;--gold:#c9a24b;--gold-soft:#f6e9c4;--cream:#fbf1dc;--silver:#b9b4ad;--line:#eadfca;--brown:#3a2314;--shadow:0 6px 24px rgba(92,52,18,.08)}
+:root{--bg:#fdf3e3;--surface:#ffffff;--ink:#43260f;--muted:#7a6552;--orange:#c7620f;--orange-dark:#a8480a;--gold:#e8b23a;--gold-soft:#fbe7b0;--cream:#fff8ea;--silver:#b9b4ad;--line:#f2d9b0;--brown:#43260f;--shadow:0 10px 24px rgba(120,60,10,.12)}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'DM Sans',system-ui,-apple-system,Arial,sans-serif}
-h1,h2,h3,h4{font-family:'Fraunces',Georgia,serif;color:var(--brown);letter-spacing:-.01em;line-height:1.25}
+h1,h2,h3,h4{font-family:'Lora',Georgia,serif;color:var(--brown);letter-spacing:-.01em;line-height:1.25}
 h2{font-size:1.55rem}h3{font-size:1.2rem}
 body{background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
-header{background:linear-gradient(180deg,#fffdf8 0%,var(--cream) 100%);text-align:center;padding:20px 15px 22px;border-bottom:3px solid var(--gold);position:relative}
-header img.site-logo{width:230px;max-width:70vw;height:auto;display:block;margin:0 auto;mix-blend-mode:multiply}
+header{background:linear-gradient(135deg,#c7620f,#e69a2b 60%,#f3c653);text-align:center;padding:20px 15px 26px;position:relative}
+header img.site-logo{width:190px;max-width:60vw;height:auto;display:block;margin:0 auto;background:#fff;border-radius:28px;padding:6px;box-shadow:0 10px 28px rgba(90,40,5,.28)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .topbar{display:flex;justify-content:flex-end;align-items:center;max-width:900px;margin:0 auto 6px}
 .bell{position:relative;background:var(--surface);border:1px solid var(--gold);border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s}
@@ -30,13 +30,13 @@ header img.site-logo{width:230px;max-width:70vw;height:auto;display:block;margin
 .socials a{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:50%;padding:8px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .socials a:hover{transform:translateY(-2px);border-color:var(--gold)}
 .socials img{width:24px;height:24px}
-nav{background:var(--brown);display:flex;justify-content:center;gap:4px;padding:10px;flex-wrap:wrap;position:sticky;top:0;z-index:10;box-shadow:0 4px 16px rgba(58,35,20,.25)}
-nav button{background:none;border:0;color:#f3e6cc;font-weight:600;font-size:14px;padding:9px 14px;cursor:pointer;border-radius:999px;transition:background .15s,color .15s}
-nav button:hover{background:rgba(201,162,75,.18);color:#fff}
-nav button.active{background:var(--gold);color:var(--brown)}
+nav{background:#fff;display:flex;justify-content:center;gap:4px;padding:10px;flex-wrap:wrap;position:sticky;top:0;z-index:10;box-shadow:0 4px 16px rgba(120,60,10,.15)}
+nav button{background:none;border:0;color:var(--brown);font-weight:600;font-size:14px;padding:9px 14px;cursor:pointer;border-radius:999px;transition:background .15s,color .15s}
+nav button:hover{background:var(--gold-soft);color:var(--orange-dark)}
+nav button.active{background:var(--orange);color:#fff}
 .container{max-width:900px;margin:auto;padding:24px 14px}
 .section{display:none}.section.active{display:block}
-.card{background:var(--surface);padding:22px;border-radius:18px;margin-bottom:18px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.card{background:var(--surface);padding:22px;border-radius:22px;margin-bottom:18px;border:1px solid var(--line);box-shadow:var(--shadow)}
 .card p{color:#4a372a}
 .card img.post-img{width:100%;border-radius:12px;margin:10px 0}
 .card video.post-vid{width:100%;border-radius:12px;background:#000;margin:10px 0}
