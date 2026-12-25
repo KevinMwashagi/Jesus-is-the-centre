@@ -1,0 +1,11 @@
+{
+  "name": "jesus-is-the-centre",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
