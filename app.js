@@ -192,7 +192,19 @@ function shareHTML(title) {
     '<button class="sharebtn" onclick="window.open(\'https://wa.me/?text=' + txt + '\',\'_blank\')">WhatsApp</button>' +
     '<button class="sharebtn" onclick="window.open(\'https://www.facebook.com/sharer/sharer.php?u=' + url + '\',\'_blank\')">Facebook</button>' +
     '<button class="sharebtn" onclick="window.open(\'https://twitter.com/intent/tweet?text=' + txt + '\',\'_blank\')">X</button>' +
+    '<button class="sharebtn" data-title="' + esc(title) + '" onclick="shareTikTok(this.dataset.title)">TikTok</button>' +
     '<button class="sharebtn" onclick="navigator.clipboard.writeText(location.href);alert(\'Link copied!\')">Copy Link</button></div>';
+}
+
+function shareTikTok(title) {
+  const base = location.href.split('#')[0];
+  const text = title + ' - Jesus Is The Centre ' + base;
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // TikTok has no web share URL, so open the app and hand over the invite text to paste into a post or bio.
+  window.open(isMobile ? 'https://www.tiktok.com/' : 'https://www.tiktok.com/upload', '_blank');
+  navigator.clipboard.writeText(text)
+    .then(() => alert('Invite copied! Paste it in your TikTok post caption or bio.'))
+    .catch(() => alert('Copy this into TikTok: ' + text));
 }
 
 /* ---------- Class info & advert ---------- */
