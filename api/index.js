@@ -1,0 +1,646 @@
+const crypto = require('crypto');
+const { Pool } = require('pg');
+
+const DEFAULT_PASS = 'JITC2026';
+const DEFAULT_ANSWER = 'jesus is the centre';
+const DEFAULT_CLASS = {
+  title: 'Foundations of Faith - Physical Bible Class',
+  venue: 'Nairobi - Jesus Is The Centre Church Hall',
+  time: 'Every Saturday - 10:00 AM to 12:30 PM',
+  desc: 'Come and be taught in person. Bring your Bible and notebook. All are welcome - beginners and mature believers.',
+  teacher: 'Teacher: Jesus Is The Centre Team | Contact via WhatsApp / Facebook',
+};
+const SESSION_DAYS = 7;
+const MAX_MEDIA_CHARS = 3600000;
+
+let pool;
+function db() {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 3,
+      ssl: /sslmode=/.test(process.env.DATABASE_URL || '') ? undefined : { rejectUnauthorized: false },
+    });
+  }
+  return pool;
+}
+const q = (text, params) => db().query(text, params);
+
+function send(res, status, data) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    if (req.body && typeof req.body === 'object') return resolve(req.body);
+    if (typeof req.body === 'string') {
+      try { return resolve(JSON.parse(req.body)); } catch { return resolve({}); }
+    }
+    let raw = '';
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 4800000) { reject(new Error('Payload too large')); req.destroy(); return; }
+      raw += chunk;
+    });
+    req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); } });
+    req.on('error', reject);
+  });
+}
+
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const validId = (v) => typeof v === 'string' && /^[A-Za-z0-9_\-]{1,80}$/.test(v);
+const validUrl = (v) => { const s = str(v, 500); return /^https?:\/\/[^\s]+$/i.test(s) ? s : ''; };
+const validMedia = (media, type) => {
+  const m = typeof media === 'string' ? media : '';
+  if (!m) return { media: '', mediaType: '' };
+  if (m.length > MAX_MEDIA_CHARS) return null;
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(m)) return { media: m, mediaType: 'image' };
+  if (/^data:video\/(mp4|webm|ogg|quicktime);base64,[A-Za-z0-9+/=]+$/.test(m)) return { media: m, mediaType: 'video' };
+  return null;
+};
+const clampInt = (v, min, max, fallback) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+};
+const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const hashToken = (t) => hash('session:' + t);
+
+function scrypt(password, salt) {
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+}
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+async function getSetting(key, fallback) {
+  const r = await q('SELECT value FROM settings WHERE key = $1', [key]);
+  return r.rows[0] ? r.rows[0].value : fallback;
+}
+async function setSetting(key, value) {
+  await q(
+    `INSERT INTO settings (key, value, updated_at) VALUES ($1, $2::jsonb, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [key, JSON.stringify(value)]
+  );
+}
+
+async function ensureAdminAuth() {
+  let auth = await getSetting('admin_auth', null);
+  if (!auth) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const asalt = crypto.randomBytes(16).toString('hex');
+    auth = {
+      salt,
+      hash: scrypt(DEFAULT_PASS, salt),
+      question: 'What is the name of our church?',
+      answerSalt: asalt,
+      answerHash: scrypt(DEFAULT_ANSWER.toLowerCase(), asalt),
+    };
+    await setSetting('admin_auth', auth);
+  }
+  return auth;
+}
+
+async function createSession() {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400000);
+  await q('INSERT INTO admin_sessions (token_hash, expires_at) VALUES ($1, $2)', [hashToken(token), expires]);
+  await q("DELETE FROM admin_sessions WHERE expires_at < now()").catch(() => {});
+  return token;
+}
+
+async function isAdmin(req) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!/^[a-f0-9]{64}$/.test(token)) return false;
+  const r = await q('SELECT 1 FROM admin_sessions WHERE token_hash = $1 AND expires_at > now()', [hashToken(token)]);
+  return r.rowCount > 0;
+}
+
+function requireAdmin(ok) {
+  if (!ok) {
+    const err = new Error('Unauthorized');
+    err.statusCode = 401;
+    throw err;
+  }
+}
+
+const visitorOf = (req, body) => {
+  const v = str(req.headers['x-visitor-id'] || (body && body.visitorId), 64);
+  return /^[A-Za-z0-9\-]{8,64}$/.test(v) ? v : 'anonymous';
+};
+
+async function addNotification(text) {
+  await q('INSERT INTO notifications (text) VALUES ($1)', [String(text).slice(0, 300)]);
+  await q('DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 100)');
+}
+
+async function logVisit(page, visitorId) {
+  await q('INSERT INTO visits (page, visitor_id) VALUES ($1, $2)', [String(page).slice(0, 80), visitorId]);
+}
+
+async function computeStats(days, admin) {
+  const cutoff = new Date(Date.now() - days * 86400000);
+  const rows = await q(
+    `SELECT page, count(*)::int AS n FROM visits WHERE created_at >= $1 GROUP BY page`,
+    [cutoff]
+  );
+  const actions = {};
+  const pages = {};
+  let views = 0;
+  for (const r of rows.rows) {
+    if (r.page.startsWith('action:')) actions[r.page.slice(7)] = r.n;
+    else { pages[r.page] = r.n; views += r.n; }
+  }
+  const totals = (await q(
+    `SELECT
+       (SELECT count(*)::int FROM reactions WHERE kind = 'like') AS likes,
+       (SELECT count(*)::int FROM reactions WHERE kind = 'fav') AS favs,
+       (SELECT count(*)::int FROM comments WHERE deleted = false) AS comments,
+       (SELECT coalesce(sum(value), 0)::int FROM counters WHERE kind = 'share') AS shares`
+  )).rows[0];
+  const stats = { views, actions, pages, totals };
+  if (admin) {
+    const regs = await q('SELECT data FROM registrations');
+    const countries = {};
+    const brackets = { '0-17': 0, '18-25': 0, '26-35': 0, '36-50': 0, '51+': 0, Unknown: 0 };
+    for (const row of regs.rows) {
+      const r = row.data || {};
+      const country = str(r.location || 'Nairobi, Kenya', 100).split(',').pop().trim() || 'Kenya';
+      countries[country] = (countries[country] || 0) + 1;
+      const age = parseInt(r.age, 10);
+      if (isNaN(age)) brackets.Unknown++;
+      else if (age <= 17) brackets['0-17']++;
+      else if (age <= 25) brackets['18-25']++;
+      else if (age <= 35) brackets['26-35']++;
+      else if (age <= 50) brackets['36-50']++;
+      else brackets['51+']++;
+    }
+    stats.countries = countries;
+    stats.brackets = brackets;
+  }
+  return stats;
+}
+
+async function getState(req) {
+  const visitor = visitorOf(req, null);
+  const admin = await isAdmin(req);
+
+  const [
+    classInfo, adMedia, adType,
+    teachings, devotionals, events, testimonies,
+    reactions, counters, comments,
+    regCount, newsCount, notifications,
+  ] = await Promise.all([
+    getSetting('class_info', DEFAULT_CLASS),
+    getSetting('ad_media', ''),
+    getSetting('ad_type', 'image'),
+    q('SELECT id, data, publish_at, deleted FROM teachings ORDER BY created_at DESC'),
+    q('SELECT id, data, publish_at, created_at FROM devotionals ORDER BY publish_at DESC'),
+    q('SELECT id, data, date_time FROM events ORDER BY created_at DESC'),
+    admin
+      ? q('SELECT id, data, approved, featured, created_at FROM testimonies ORDER BY created_at DESC')
+      : q('SELECT id, data, approved, featured, created_at FROM testimonies WHERE approved = true ORDER BY created_at DESC'),
+    q('SELECT post_id, kind, count(*)::int AS n FROM reactions GROUP BY post_id, kind'),
+    q("SELECT post_id, value::int AS value FROM counters WHERE kind = 'share'"),
+    q('SELECT id, post_id, name, body, owner_id, created_at FROM comments WHERE deleted = false ORDER BY created_at ASC LIMIT 2000'),
+    q('SELECT count(*)::int AS n FROM registrations'),
+    q('SELECT count(*)::int AS n FROM newsletter'),
+    q('SELECT id, text, created_at FROM notifications ORDER BY id DESC LIMIT 50'),
+  ]);
+
+  const interactions = {};
+  const getInter = (id) => {
+    if (!interactions[id]) interactions[id] = { likes: 0, favs: 0, shares: 0, comments: [], liked: false, faved: false };
+    return interactions[id];
+  };
+  for (const r of reactions.rows) getInter(r.post_id)[r.kind === 'fav' ? 'favs' : 'likes'] = r.n;
+  for (const r of counters.rows) getInter(r.post_id).shares = r.value;
+  if (visitor !== 'anonymous') {
+    const mine = await q('SELECT post_id, kind FROM reactions WHERE visitor_id = $1', [visitor]);
+    for (const r of mine.rows) {
+      const it = getInter(r.post_id);
+      if (r.kind === 'like') it.liked = true;
+      if (r.kind === 'fav') it.faved = true;
+    }
+  }
+  for (const c of comments.rows) {
+    getInter(c.post_id).comments.push({
+      id: c.id,
+      name: c.name,
+      text: c.body,
+      time: c.created_at,
+      canDelete: c.owner_id === visitor,
+    });
+  }
+
+  const state = {
+    serverTime: Date.now(),
+    classInfo: classInfo || DEFAULT_CLASS,
+    ad: adMedia || '',
+    adType: adType || 'image',
+    teachings: teachings.rows.map((r) => (r.deleted ? { id: r.id, deleted: true } : { ...r.data, id: r.id, publishAt: Number(r.publish_at) })),
+    devotionals: devotionals.rows.map((r) => ({ ...r.data, id: r.id, publishAt: Number(r.publish_at) })),
+    events: events.rows.map((r) => ({ ...r.data, id: r.id, dateTime: Number(r.date_time) })),
+    testimonies: testimonies.rows.map((r) => ({ ...r.data, id: r.id, approved: r.approved, featured: r.featured, date: r.created_at })),
+    interactions,
+    regCount: regCount.rows[0].n,
+    newsCount: newsCount.rows[0].n,
+    notifications: notifications.rows.map((n) => ({ id: n.id, text: n.text, time: n.created_at })),
+    stats: { week: await computeStats(7, false), month: await computeStats(30, false) },
+    admin: null,
+  };
+
+  if (admin) {
+    const [regs, prayers, newsletter, adminTestimonies] = await Promise.all([
+      q('SELECT id, data, created_at FROM registrations ORDER BY created_at DESC'),
+      q('SELECT id, data, created_at FROM prayers ORDER BY created_at DESC'),
+      q('SELECT name, email, created_at FROM newsletter ORDER BY created_at DESC'),
+      q('SELECT id, data, approved, featured, created_at FROM testimonies ORDER BY created_at DESC'),
+    ]);
+    state.admin = {
+      regs: regs.rows.map((r) => ({ ...r.data, id: r.id, date: r.created_at })),
+      prayers: prayers.rows.map((r) => ({ ...r.data, id: r.id, date: r.created_at })),
+      newsletter: newsletter.rows.map((r) => ({ name: r.name, email: r.email, date: r.created_at })),
+      testimonies: adminTestimonies.rows.map((r) => ({ ...r.data, id: r.id, approved: r.approved, featured: r.featured, date: r.created_at })),
+      stats: { week: await computeStats(7, true), month: await computeStats(30, true) },
+    };
+  }
+  return state;
+}
+
+async function handleAction(req, body) {
+  const action = str(body.action, 40);
+  const visitor = visitorOf(req, body);
+  const admin = await isAdmin(req);
+  const needAdmin = () => requireAdmin(admin);
+
+  switch (action) {
+    case 'login': {
+      const auth = await ensureAdminAuth();
+      const pass = str(body.password, 200);
+      if (!safeEqual(scrypt(pass, auth.salt), auth.hash)) {
+        return { status: 401, body: { error: 'Wrong passcode' } };
+      }
+      return { body: { ok: true, token: await createSession() } };
+    }
+    case 'logout': {
+      const header = req.headers.authorization || '';
+      const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+      if (token) await q('DELETE FROM admin_sessions WHERE token_hash = $1', [hashToken(token)]);
+      return { body: { ok: true } };
+    }
+    case 'changePassword': {
+      needAdmin();
+      const auth = await ensureAdminAuth();
+      if (!safeEqual(scrypt(str(body.oldPassword, 200), auth.salt), auth.hash)) {
+        return { status: 400, body: { error: 'Wrong current password' } };
+      }
+      const newPass = str(body.newPassword, 200);
+      if (newPass.length < 4) return { status: 400, body: { error: 'New password must be 4+ characters' } };
+      const salt = crypto.randomBytes(16).toString('hex');
+      const next = { ...auth, salt, hash: scrypt(newPass, salt) };
+      const question = str(body.question, 200);
+      const answer = str(body.answer, 200).toLowerCase();
+      if (question && answer) {
+        const asalt = crypto.randomBytes(16).toString('hex');
+        next.question = question;
+        next.answerSalt = asalt;
+        next.answerHash = scrypt(answer, asalt);
+      }
+      await setSetting('admin_auth', next);
+      return { body: { ok: true, message: 'Password changed and saved.' } };
+    }
+    case 'resetByAnswer': {
+      const auth = await ensureAdminAuth();
+      const answer = str(body.answer, 200).toLowerCase();
+      if (!answer || !safeEqual(scrypt(answer, auth.answerSalt), auth.answerHash)) {
+        return { status: 400, body: { error: 'Wrong answer' } };
+      }
+      const salt = crypto.randomBytes(16).toString('hex');
+      await setSetting('admin_auth', { ...auth, salt, hash: scrypt(DEFAULT_PASS, salt) });
+      return { body: { ok: true, message: 'Correct! Password reset to ' + DEFAULT_PASS + ' - login then change it again.' } };
+    }
+    case 'addTeaching': {
+      needAdmin();
+      const title = str(body.title, 200);
+      const writeUp = str(body.body, 20000);
+      if (!title || !writeUp) return { status: 400, body: { error: 'Add title and write-up' } };
+      const m = validMedia(body.media, body.mediaType);
+      if (!m) return { status: 400, body: { error: 'Media file is too large.' } };
+      const publishAt = clampInt(body.publishAt, 0, 4102444800000, Date.now());
+      const data = {
+        title,
+        verse: str(body.verse, 300),
+        preview: writeUp,
+        body: writeUp,
+        link: validUrl(body.link) || 'https://keziaominde.wordpress.com/',
+        media: m.media,
+        mediaType: m.mediaType,
+      };
+      const id = 't_' + crypto.randomBytes(6).toString('hex');
+      await q('INSERT INTO teachings (id, data, publish_at) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), publishAt]);
+      await addNotification('New Teaching: ' + title);
+      return { body: { ok: true, id } };
+    }
+    case 'rescheduleTeaching': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid post' } };
+      const publishAt = clampInt(body.publishAt, 0, 4102444800000, Date.now());
+      const r = await q('UPDATE teachings SET publish_at = $2 WHERE id = $1 AND deleted = false', [body.id, publishAt]);
+      if (!r.rowCount) return { status: 404, body: { error: 'Default teachings cannot be rescheduled.' } };
+      return { body: { ok: true } };
+    }
+    case 'deleteTeaching': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid post' } };
+      if (body.id.startsWith('def')) {
+        await q(
+          `INSERT INTO teachings (id, data, publish_at, deleted) VALUES ($1, '{}'::jsonb, 0, true)
+           ON CONFLICT (id) DO UPDATE SET deleted = true`,
+          [body.id]
+        );
+      } else {
+        await q('DELETE FROM teachings WHERE id = $1', [body.id]);
+      }
+      await q('DELETE FROM comments WHERE post_id = $1', [body.id]);
+      await q('DELETE FROM reactions WHERE post_id = $1', [body.id]);
+      await q('DELETE FROM counters WHERE post_id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'addDevotional': {
+      needAdmin();
+      const title = str(body.title, 200);
+      const writeUp = str(body.body, 20000);
+      if (!title || !writeUp) return { status: 400, body: { error: 'Add title and write-up' } };
+      const m = validMedia(body.media, body.mediaType);
+      if (!m) return { status: 400, body: { error: 'Media file is too large.' } };
+      const publishAt = clampInt(body.publishAt, 0, 4102444800000, Date.now());
+      const data = {
+        title,
+        verse: str(body.verse, 300),
+        preview: writeUp,
+        body: writeUp,
+        link: validUrl(body.link),
+        media: m.media,
+        mediaType: m.mediaType,
+      };
+      const id = 'devo_' + crypto.randomBytes(6).toString('hex');
+      await q('INSERT INTO devotionals (id, data, publish_at) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), publishAt]);
+      await addNotification('New Devotional: ' + title);
+      return { body: { ok: true, id } };
+    }
+    case 'rescheduleDevotional': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid devotional' } };
+      const publishAt = clampInt(body.publishAt, 0, 4102444800000, Date.now());
+      await q('UPDATE devotionals SET publish_at = $2 WHERE id = $1', [body.id, publishAt]);
+      return { body: { ok: true } };
+    }
+    case 'deleteDevotional': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid devotional' } };
+      await q('DELETE FROM devotionals WHERE id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'addEvent': {
+      needAdmin();
+      const title = str(body.title, 200);
+      const dateTime = clampInt(body.dateTime, 0, 4102444800000, 0);
+      if (!title || !dateTime) return { status: 400, body: { error: 'Add event title and date/time' } };
+      const m = validMedia(body.ad, body.adType);
+      if (!m) return { status: 400, body: { error: 'Media file is too large.' } };
+      const data = {
+        title,
+        venue: str(body.venue, 200) || 'Nairobi - Jesus Is The Centre Church Hall',
+        desc: str(body.desc, 5000),
+        ad: m.media,
+        adType: m.mediaType,
+      };
+      const id = 'ev_' + crypto.randomBytes(6).toString('hex');
+      await q('INSERT INTO events (id, data, date_time) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), dateTime]);
+      await addNotification('New Event: ' + title);
+      return { body: { ok: true, id } };
+    }
+    case 'rescheduleEvent': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid event' } };
+      const dateTime = clampInt(body.dateTime, 0, 4102444800000, 0);
+      if (!dateTime) return { status: 400, body: { error: 'Pick new date/time' } };
+      await q('UPDATE events SET date_time = $2 WHERE id = $1', [body.id, dateTime]);
+      return { body: { ok: true } };
+    }
+    case 'deleteEvent': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid event' } };
+      await q('DELETE FROM events WHERE id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'saveClass': {
+      needAdmin();
+      const info = body.classInfo || {};
+      const clean = {
+        title: str(info.title, 200),
+        venue: str(info.venue, 200),
+        time: str(info.time, 200),
+        desc: str(info.desc, 5000),
+        teacher: str(info.teacher, 300),
+      };
+      if (!clean.title) return { status: 400, body: { error: 'Class title is required' } };
+      await setSetting('class_info', clean);
+      await addNotification('Class update: ' + clean.title);
+      return { body: { ok: true } };
+    }
+    case 'saveAd': {
+      needAdmin();
+      const m = validMedia(body.media, body.mediaType);
+      if (!m || !m.media) return { status: 400, body: { error: 'Choose an advert first' } };
+      await setSetting('ad_media', m.media);
+      await setSetting('ad_type', m.mediaType);
+      return { body: { ok: true } };
+    }
+    case 'removeAd': {
+      needAdmin();
+      await setSetting('ad_media', '');
+      return { body: { ok: true } };
+    }
+    case 'register': {
+      const name = str(body.name, 120);
+      const phone = str(body.phone, 40);
+      if (!name || !phone) return { status: 400, body: { error: 'Please add Name and Phone' } };
+      const data = {
+        name,
+        phone,
+        email: str(body.email, 150),
+        age: str(body.age, 4),
+        gender: str(body.gender, 40),
+        cls: str(body.cls, 150),
+        location: str(body.location, 150),
+        hear: str(body.hear, 100),
+        msg: str(body.msg, 2000),
+      };
+      const id = 'reg_' + crypto.randomBytes(6).toString('hex');
+      await q('INSERT INTO registrations (id, data) VALUES ($1, $2::jsonb)', [id, JSON.stringify(data)]);
+      await addNotification('New registration: ' + name + ' for ' + (data.cls || 'class'));
+      return { body: { ok: true } };
+    }
+    case 'deleteRegistration': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid registration' } };
+      await q('DELETE FROM registrations WHERE id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'subscribeNewsletter': {
+      const name = str(body.name, 120);
+      const email = str(body.email, 200).toLowerCase();
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return { status: 400, body: { error: 'Please add your name and valid email' } };
+      }
+      const r = await q(
+        'INSERT INTO newsletter (email, name) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
+        [email, name]
+      );
+      return { body: { ok: true, already: r.rowCount === 0 } };
+    }
+    case 'submitPrayer': {
+      const name = str(body.name, 120) || 'Anonymous';
+      const req = str(body.req, 4000);
+      if (!req) return { status: 400, body: { error: 'Please write your prayer request' } };
+      const isPrivate = !!body.private;
+      const data = { name, phone: str(body.phone, 40), req, private: isPrivate };
+      const id = 'pray_' + crypto.randomBytes(6).toString('hex');
+      await q('INSERT INTO prayers (id, data, is_private) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), isPrivate]);
+      await addNotification('New Prayer Request from ' + name);
+      return { body: { ok: true, name } };
+    }
+    case 'deletePrayer': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid prayer request' } };
+      await q('DELETE FROM prayers WHERE id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'submitTestimony': {
+      const name = str(body.name, 120);
+      const title = str(body.title, 200);
+      const text = str(body.body, 15000);
+      if (!name || !title || !text) return { status: 400, body: { error: 'Please add name, title and testimony' } };
+      const m = validMedia(body.media, body.mediaType);
+      if (!m) return { status: 400, body: { error: 'Media file is too large.' } };
+      const data = { name, title, body: text, media: m.media, mediaType: m.mediaType };
+      const id = 'test_' + crypto.randomBytes(6).toString('hex');
+      await q('INSERT INTO testimonies (id, data) VALUES ($1, $2::jsonb)', [id, JSON.stringify(data)]);
+      await addNotification('New Testimony waiting approval from ' + name + ': ' + title);
+      return { body: { ok: true, name } };
+    }
+    case 'approveTestimony': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid testimony' } };
+      await q('UPDATE testimonies SET featured = CASE WHEN approved THEN false ELSE featured END, approved = NOT approved WHERE id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'featureTestimony': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid testimony' } };
+      await q('UPDATE testimonies SET featured = NOT featured, approved = true WHERE id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'deleteTestimony': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid testimony' } };
+      await q('DELETE FROM testimonies WHERE id = $1', [body.id]);
+      await q('DELETE FROM comments WHERE post_id = $1', [body.id]);
+      await q('DELETE FROM reactions WHERE post_id = $1', [body.id]);
+      await q('DELETE FROM counters WHERE post_id = $1', [body.id]);
+      return { body: { ok: true } };
+    }
+    case 'like':
+    case 'fav': {
+      if (!validId(body.postId)) return { status: 400, body: { error: 'Invalid post' } };
+      if (visitor === 'anonymous') return { status: 400, body: { error: 'Visitor id required' } };
+      const exists = await q('SELECT 1 FROM reactions WHERE post_id = $1 AND kind = $2 AND visitor_id = $3', [body.postId, action, visitor]);
+      if (exists.rowCount) {
+        await q('DELETE FROM reactions WHERE post_id = $1 AND kind = $2 AND visitor_id = $3', [body.postId, action, visitor]);
+      } else {
+        await q('INSERT INTO reactions (post_id, kind, visitor_id) VALUES ($1, $2, $3)', [body.postId, action, visitor]);
+        await logVisit('action:' + (action === 'fav' ? 'favorite' : 'like'), visitor);
+      }
+      return { body: { ok: true } };
+    }
+    case 'share': {
+      if (!validId(body.postId)) return { status: 400, body: { error: 'Invalid post' } };
+      await q(
+        `INSERT INTO counters (post_id, kind, value) VALUES ($1, 'share', 1)
+         ON CONFLICT (post_id, kind) DO UPDATE SET value = counters.value + 1`,
+        [body.postId]
+      );
+      await logVisit('action:share', visitor);
+      return { body: { ok: true } };
+    }
+    case 'comment': {
+      if (!validId(body.postId)) return { status: 400, body: { error: 'Invalid post' } };
+      if (visitor === 'anonymous') return { status: 400, body: { error: 'Visitor id required' } };
+      const name = str(body.name, 60) || 'Visitor';
+      const text = str(body.text, 1000);
+      if (!text) return { status: 400, body: { error: 'Write a comment first' } };
+      const id = 'c_' + crypto.randomBytes(8).toString('hex');
+      await q('INSERT INTO comments (id, post_id, name, body, owner_id) VALUES ($1, $2, $3, $4, $5)', [id, body.postId, name, text, visitor]);
+      await logVisit('action:comment', visitor);
+      await addNotification('New comment by ' + name + ' on a post');
+      return { body: { ok: true, id } };
+    }
+    case 'deleteComment': {
+      if (!validVisitorCheck(visitor)) return { status: 400, body: { error: 'Visitor id required' } };
+      if (!validId(body.commentId)) return { status: 400, body: { error: 'Invalid comment' } };
+      await q('UPDATE comments SET deleted = true WHERE id = $1 AND owner_id = $2', [body.commentId, visitor]);
+      return { body: { ok: true } };
+    }
+    case 'track': {
+      if (visitor === 'anonymous') return { body: { ok: true } };
+      const page = /^[a-z:]{1,40}$/i.test(body.page || '') ? body.page : 'home';
+      const recent = await q(
+        "SELECT 1 FROM visits WHERE visitor_id = $1 AND page = $2 AND created_at > now() - interval '30 seconds' LIMIT 1",
+        [visitor, page]
+      );
+      if (!recent.rowCount) await logVisit(page, visitor);
+      return { body: { ok: true } };
+    }
+    default:
+      return { status: 400, body: { error: 'Unknown action' } };
+  }
+}
+
+const validVisitorCheck = (v) => v !== 'anonymous';
+
+module.exports = async (req, res) => {
+  try {
+    if (req.method === 'GET') {
+      send(res, 200, await getState(req));
+      return;
+    }
+    if (req.method === 'POST') {
+      const body = await readBody(req);
+      const result = await handleAction(req, body || {});
+      send(res, result.status || 200, result.body);
+      return;
+    }
+    send(res, 405, { error: 'Method not allowed' });
+  } catch (err) {
+    if (err && err.statusCode === 401) {
+      send(res, 401, { error: 'Unauthorized' });
+      return;
+    }
+    if (err && err.statusCode === 400) {
+      send(res, 400, { error: err.message });
+      return;
+    }
+    console.error('API error', err && err.stack ? err.stack : err);
+    send(res, 500, { error: 'Server error. Please try again.' });
+  }
+};
