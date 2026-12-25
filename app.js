@@ -13,8 +13,9 @@ const nowMs = () => Date.now() + clockOffset;
 
 let classInfo = { ...DEFAULT_CLASS_INFO };
 let adMedia = '', adType = 'image';
-let scheduled = [], deleted = [], devotionals = [], testimonies = [], prayers = [], eventsList = [], regs = [], subs = [], notifs = [], interactions = {};
+let scheduled = [], deleted = [], devotionals = [], testimonies = [], prayers = [], eventsList = [], regs = [], subs = [], subAlerts = [], notifs = [], interactions = {};
 let regCount = 0, newsCount = 0, stats = null, adminStats = null;
+const ALERT_LABELS = { teaching: 'New Teaching', devotional: 'Daily Devotional', event: 'New Event', class: 'New Class' };
 let currentPeriod = 'week';
 
 function esc(s) {
@@ -82,11 +83,13 @@ async function loadState(opts) {
       prayers = st.admin.prayers || [];
       regs = st.admin.regs || [];
       subs = st.admin.newsletter || [];
+      subAlerts = st.admin.newsletterAlerts || [];
     } else {
       testimonies = st.testimonies || [];
       prayers = [];
       regs = [];
       subs = [];
+      subAlerts = [];
     }
     renderAll(opts && opts.init);
     return true;
@@ -212,10 +215,11 @@ async function saveClass() {
     desc: document.getElementById('cDesc').value,
     teacher: document.getElementById('cTeacher').value,
   };
-  const r = await run('saveClass', { classInfo: info });
+  const notifyBox = document.getElementById('cNotify');
+  const r = await run('saveClass', { classInfo: info, notify: !notifyBox || notifyBox.checked });
   if (r) {
     renderClass(true);
-    document.getElementById('classMsg').textContent = 'Saved! The Events page is updated for everyone.';
+    document.getElementById('classMsg').textContent = 'Saved! The Events page is updated for everyone.' + (r.alertQueued ? ' Email alert for subscribers is ready in Admin > Newsletter.' : '');
   }
 }
 
@@ -245,17 +249,100 @@ async function subscribeNewsletter() {
   try {
     const r = await request('POST', 'subscribeNewsletter', { name: n, email: e });
     if (r.already) { document.getElementById('newsMsg').textContent = 'You are already signed up!'; return; }
-    document.getElementById('newsMsg').textContent = 'Thank you ' + n + '! You are signed up. You will see alerts on the site for New Event, New Class, New Teaching & Daily Devotional.';
+    document.getElementById('newsMsg').textContent = 'Thank you ' + n + '! You are signed up. You will receive an email alert for every New Event, New Class, New Teaching and Daily Devotional.';
     document.getElementById('newsName').value = '';
     document.getElementById('newsEmail').value = '';
     await refresh();
   } catch (err) { alert(err.message); }
 }
+function toggleUnsub() {
+  const box = document.getElementById('unsubBox');
+  if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+async function unsubscribeNewsletter() {
+  const input = document.getElementById('unsubEmail');
+  const e = input ? input.value.trim() : '';
+  if (!e || !e.includes('@')) { alert('Please add the email you signed up with'); return; }
+  try {
+    const r = await request('POST', 'unsubscribeNewsletter', { email: e });
+    document.getElementById('unsubMsg').textContent = r.message || 'If that email was signed up, it has been unsubscribed from email alerts.';
+    input.value = '';
+    await refresh();
+  } catch (err) { alert(err.message); }
+}
+function activeSubEmails() { return subs.filter(s => !s.unsubscribed).map(s => s.email); }
+function chunkList(arr, n) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; }
+function alertById(id) { return subAlerts.find(a => a.id === id); }
+function openGmailAlert(id, gi) {
+  const a = alertById(id); if (!a) return;
+  const group = chunkList(activeSubEmails(), 25)[gi || 0] || [];
+  if (!group.length) { alert('No active subscribers yet.'); return; }
+  const url = 'https://mail.google.com/mail/?view=cm&fs=1&to=&bcc=' + encodeURIComponent(group.join(',')) + '&su=' + encodeURIComponent(a.subject) + '&body=' + encodeURIComponent(a.body);
+  window.open(url, '_blank', 'noopener');
+}
+function openMailAppAlert(id, gi) {
+  const a = alertById(id); if (!a) return;
+  const group = chunkList(activeSubEmails(), 25)[gi || 0] || [];
+  if (!group.length) { alert('No active subscribers yet.'); return; }
+  window.location.href = 'mailto:?bcc=' + encodeURIComponent(group.join(',')) + '&subject=' + encodeURIComponent(a.subject) + '&body=' + encodeURIComponent(a.body);
+}
+async function copyAlertText(id) {
+  const a = alertById(id); if (!a) return;
+  try {
+    await navigator.clipboard.writeText('Subject: ' + a.subject + '\n\n' + a.body);
+    alert('Email subject and text copied. Paste it into your email.');
+  } catch (e) { alert('Could not copy automatically. Please select and copy the text shown in the alert.'); }
+}
+async function copyAlertBcc() {
+  const emails = activeSubEmails();
+  if (!emails.length) { alert('No active subscribers yet.'); return; }
+  try {
+    await navigator.clipboard.writeText(emails.join(', '));
+    alert('Copied ' + emails.length + ' subscriber emails. Paste them in the BCC field of your email.');
+  } catch (e) { alert('Could not copy the emails automatically.'); }
+}
+async function markAlertSent(id) {
+  if (!confirm('Mark this alert as sent? Do this only after you have sent the email to subscribers.')) return;
+  const r = await run('markAlertSent', { id });
+  if (r) alert('Alert marked as sent.');
+}
+async function deleteAlert(id) {
+  if (!confirm('Dismiss this alert? Subscribers will not be emailed about it.')) return;
+  await run('deleteAlert', { id });
+}
+function alertCardHTML(a) {
+  const emails = activeSubEmails();
+  const chunks = chunkList(emails, 25);
+  const due = a.dueAt <= nowMs();
+  let actions;
+  if (a.sentAt) {
+    actions = '<span class="badge">SENT ' + esc(fmt(a.sentAt)) + '</span>' + (a.sentTo ? ' <small>to ' + a.sentTo + ' subscriber' + (a.sentTo === 1 ? '' : 's') + '</small>' : '');
+  } else if (due) {
+    if (chunks.length) {
+      actions = (chunks.length === 1
+        ? '<button class="main" onclick="openGmailAlert(\'' + a.id + '\',0)">Send Email (Gmail) to ' + emails.length + ' Subscriber' + (emails.length === 1 ? '' : 's') + '</button> '
+        : chunks.map((c, i) => '<button class="main" onclick="openGmailAlert(\'' + a.id + '\',' + i + ')">Send Group ' + (i + 1) + ' of ' + chunks.length + ' (' + c.length + ' emails)</button> ').join('')) +
+        '<button class="smallbtn" onclick="openMailAppAlert(\'' + a.id + '\',0)">Open Mail App</button> ' +
+        '<button class="smallbtn" onclick="copyAlertBcc()">Copy BCC List</button> ';
+    } else {
+      actions = '<small>No active subscribers yet.</small> ';
+    }
+    actions += '<button class="smallbtn" onclick="copyAlertText(\'' + a.id + '\')">Copy Email Text</button> ' +
+      '<button class="smallbtn" onclick="markAlertSent(\'' + a.id + '\')">Mark As Sent</button> ' +
+      '<button class="del" onclick="deleteAlert(\'' + a.id + '\')">Dismiss</button>';
+  } else {
+    actions = '<span class="badge">SCHEDULED ' + esc(fmt(a.dueAt)) + '</span> <small>Ready to send when this post goes live.</small> <button class="del" onclick="deleteAlert(\'' + a.id + '\')">Dismiss</button>';
+  }
+  return '<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><span class="badge">' + esc(ALERT_LABELS[a.kind] || 'Alert') + '</span> <b>' + esc(a.title) + '</b> <small>' + esc(fmt(a.createdAt)) + '</small><br><small>Subject: ' + esc(a.subject) + '</small><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' + actions + '</div></div>';
+}
 function exportNewsletter() {
   if (!subs.length) { alert('No subscribers to export yet.'); return; }
   const csvCell = v => '"' + String(v || '').replace(/"/g, '""') + '"';
-  let csv = 'Name,Email,Date\n';
-  subs.forEach(s => { csv += [csvCell(s.name), csvCell(s.email), csvCell(fmt(s.date))].join(',') + '\n'; });
+  let csv = 'Name,Email,Date,Status,Unsubscribe Link\n';
+  subs.forEach(s => {
+    const link = s.token ? location.origin + API + '?unsubscribe=' + s.token : '';
+    csv += [csvCell(s.name), csvCell(s.email), csvCell(fmt(s.date)), csvCell(s.unsubscribed ? 'Unsubscribed' : 'Active'), csvCell(link)].join(',') + '\n';
+  });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = 'JITC-Newsletter-Subscribers.csv';
@@ -571,8 +658,11 @@ function render() {
   if (el('testimonyList')) el('testimonyList').innerHTML = approved.length ? approved.map(testCard).join('') : '<p>No approved testimonies yet.</p>';
   if (el('adminTestList')) el('adminTestList').innerHTML = testimonies.length ? testimonies.map(t => '<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>' + esc(t.title) + '</b> by ' + esc(t.name) + ' ' + (t.approved ? '<span class="badge">APPROVED</span>' : '<span class="badge" style="background:#fee2e2;color:#991b1b">PENDING</span>') + ' ' + (t.featured ? '<span class="badge">FEATURED</span>' : '') + '<br><button class="smallbtn" onclick="approveTest(\'' + t.id + '\')">' + (t.approved ? 'Unapprove' : 'Approve') + '</button><button class="smallbtn" onclick="featureTest(\'' + t.id + '\')">' + (t.featured ? 'Unfeature' : 'Feature on Home') + '</button><button class="del" onclick="delTest(\'' + t.id + '\')">Delete</button></div>').join('') : '<p>No testimonies yet</p>';
   if (el('adminPrayerList')) el('adminPrayerList').innerHTML = prayers.length ? prayers.map(p => '<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>' + esc(p.name) + '</b> - ' + esc(p.phone) + '<br>' + esc(p.req) + '<br><small>' + esc(fmt(p.date)) + ' | Private: ' + (p.private ? 'Yes' : 'No') + '</small><br><button class="del" onclick="delPrayer(\'' + p.id + '\')">Delete</button></div>').join('') : '<p>No prayer requests yet</p>';
-  const nc = el('newsCount'); if (nc) nc.textContent = subs.length || newsCount;
-  const nl = el('newsList'); if (nl) nl.innerHTML = subs.map(s => '<div style="padding:8px;border-bottom:1px solid #eee">' + esc(s.name) + ' - ' + esc(s.email) + ' <small>' + esc(fmt(s.date)) + '</small></div>').join('') || 'No subscribers yet';
+  const activeSubs = subs.filter(s => !s.unsubscribed);
+  if (el('newsActiveCount')) el('newsActiveCount').textContent = activeSubs.length;
+  if (el('newsUnsubCount')) el('newsUnsubCount').textContent = subs.length - activeSubs.length;
+  if (el('newsList')) el('newsList').innerHTML = subs.map(s => '<div style="padding:8px;border-bottom:1px solid #eee">' + esc(s.name) + ' - ' + esc(s.email) + ' <small>' + esc(fmt(s.date)) + '</small>' + (s.unsubscribed ? ' <span class="badge" style="background:#fee2e2;color:#991b1b">UNSUBSCRIBED</span>' : '') + '</div>').join('') || 'No subscribers yet';
+  if (el('alertList')) el('alertList').innerHTML = subAlerts.length ? subAlerts.map(alertCardHTML).join('') : '<p>No email alerts yet. Add a New Teaching, Daily Devotional, New Event or Class update and the alert will appear here ready to send.</p>';
 
   renderEvents();
   renderAd();
@@ -607,7 +697,7 @@ async function scheduleTeaching() {
     link: document.getElementById('tLink').value, publishAt: pa, media: tempMedia, mediaType: tempType,
   });
   if (!r) return;
-  document.getElementById('scheduleMsg').textContent = now ? 'Teaching added! It is live for everyone now.' : 'Scheduled for ' + fmt(pa) + ' - it will appear automatically for everyone at that time.';
+  document.getElementById('scheduleMsg').textContent = (now ? 'Teaching added! It is live for everyone now.' : 'Scheduled for ' + fmt(pa) + ' - it will appear automatically for everyone at that time.') + (r.alertQueued ? ' Email alert for subscribers is ready in Admin > Newsletter.' : '');
   ['tTitle', 'tVerse', 'tBody', 'tLink', 'tDate'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('tMedia').value = '';
   document.getElementById('previewBox').innerHTML = '';
@@ -626,7 +716,7 @@ async function addDevotional() {
     link: document.getElementById('dLink').value, publishAt: pa, media: tempDevoMedia, mediaType: tempDevoType,
   });
   if (!r) return;
-  document.getElementById('devoMsg').textContent = now ? 'Devotional added! It is live for everyone now.' : 'Scheduled for ' + fmt(pa);
+  document.getElementById('devoMsg').textContent = (now ? 'Devotional added! It is live for everyone now.' : 'Scheduled for ' + fmt(pa)) + (r.alertQueued ? ' Email alert for subscribers is ready in Admin > Newsletter.' : '');
   ['dTitle', 'dVerse', 'dBody', 'dLink', 'dDate'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('dMedia').value = '';
   document.getElementById('previewDevoBox').innerHTML = '';
@@ -675,7 +765,7 @@ async function addEvent() {
   if (!title || !dt) { alert('Add event title and date/time'); return; }
   const r = await run('addEvent', { title, venue, dateTime: new Date(dt).getTime(), desc, ad: tempEvAd, adType: tempEvAdType });
   if (!r) return;
-  document.getElementById('eventMsg').textContent = 'Event added! It shows on the Events page for everyone.';
+  document.getElementById('eventMsg').textContent = 'Event added! It shows on the Events page for everyone.' + (r.alertQueued ? ' Email alert for subscribers is ready in Admin > Newsletter.' : '');
   ['eTitle', 'eVenue', 'eDate', 'eDesc'].forEach(id => { document.getElementById(id).value = ''; });
   tempEvAd = '';
   document.getElementById('eMedia').value = '';
@@ -789,6 +879,10 @@ async function boot() {
   }
   const active = document.querySelector('.section.active');
   trackVisit(active ? active.id : 'home');
+  if (location.hash === '#newsletter') {
+    const box = document.getElementById('unsubBox');
+    if (box) box.style.display = 'block';
+  }
   setInterval(() => {
     if (document.hidden) return;
     loadState({ silent: true, poll: true });

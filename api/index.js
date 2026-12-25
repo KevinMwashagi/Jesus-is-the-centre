@@ -33,6 +33,13 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+function sendHtml(res, status, html) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(html);
+}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     if (req.body && typeof req.body === 'object') return resolve(req.body);
@@ -77,6 +84,174 @@ function safeEqual(a, b) {
   const x = Buffer.from(String(a));
   const y = Buffer.from(String(b));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+const NEWS_KEY = 'newsletter_state';
+
+const escHtml = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const excerpt = (text, n) => {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? t.slice(0, n - 3).trimEnd() + '...' : t;
+};
+const fmtNairobi = (ms) => {
+  try {
+    return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms));
+  } catch (e) { return ''; }
+};
+const newToken = () => crypto.randomBytes(16).toString('hex');
+
+function siteUrl(req) {
+  const h = req.headers || {};
+  const host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim();
+  if (!/^[A-Za-z0-9.\-:]{1,200}$/.test(host)) return '';
+  const proto = String(h['x-forwarded-proto'] || '').split(',')[0].trim();
+  const scheme = proto === 'http' || proto === 'https' ? proto : (/^(localhost|127\.)/.test(host) ? 'http' : 'https');
+  return scheme + '://' + host;
+}
+
+function alertEmail(kind, d, site) {
+  const link = site || 'the Jesus Is The Centre website';
+  const footer = '\n\nGod bless you,\nJesus Is The Centre\nNairobi, Kenya\n\n---\nYou received this email because you signed up for the Jesus Is The Centre newsletter.\nTo stop receiving these alerts, unsubscribe here: ' + (site ? site + '/#newsletter' : 'the newsletter section of the website');
+  if (kind === 'teaching') {
+    return {
+      subject: 'New Teaching: ' + d.title,
+      body: 'Hello,\n\nA new teaching has just been posted on Jesus Is The Centre.\n\n' + d.title + (d.verse ? '\n' + d.verse : '') + '\n\n' + excerpt(d.body, 450) + '\n\nRead the full teaching here: ' + link + footer,
+    };
+  }
+  if (kind === 'devotional') {
+    return {
+      subject: 'Daily Devotional: ' + d.title,
+      body: 'Hello,\n\nToday\'s Daily Devotional is ready on Jesus Is The Centre.\n\n' + d.title + (d.verse ? '\n' + d.verse : '') + '\n\n' + excerpt(d.body, 450) + '\n\nRead the devotional here: ' + link + footer,
+    };
+  }
+  if (kind === 'event') {
+    return {
+      subject: 'New Event: ' + d.title + ' - ' + fmtNairobi(d.dateTime),
+      body: 'Hello,\n\nA new event has been announced by Jesus Is The Centre.\n\n' + d.title + '\nWhen: ' + fmtNairobi(d.dateTime) + '\nWhere: ' + (d.venue || 'Nairobi - Jesus Is The Centre Church Hall') + (d.desc ? '\n\n' + excerpt(d.desc, 450) : '') + '\n\nSee the full event details here: ' + link + footer,
+    };
+  }
+  return {
+    subject: 'New Class: ' + d.title,
+    body: 'Hello,\n\nA new class is available at Jesus Is The Centre.\n\n' + d.title + (d.venue ? '\nWhere: ' + d.venue : '') + (d.time ? '\nWhen: ' + d.time : '') + (d.desc ? '\n\n' + excerpt(d.desc, 450) : '') + (d.teacher ? '\n\n' + d.teacher : '') + '\n\nClass details: ' + link + footer,
+  };
+}
+
+async function readNewsletterState() {
+  const r = await q('SELECT value FROM settings WHERE key = $1', [NEWS_KEY]);
+  const v = (r.rows[0] && r.rows[0].value) || {};
+  return {
+    tokens: v.tokens && typeof v.tokens === 'object' ? v.tokens : {},
+    unsubscribed: Array.isArray(v.unsubscribed) ? v.unsubscribed : [],
+    alerts: Array.isArray(v.alerts) ? v.alerts : [],
+  };
+}
+
+async function mutateNewsletterState(mutator) {
+  const client = await db().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("INSERT INTO settings (key, value, updated_at) VALUES ($1, '{}'::jsonb, now()) ON CONFLICT (key) DO NOTHING", [NEWS_KEY]);
+    const r = await client.query('SELECT value FROM settings WHERE key = $1 FOR UPDATE', [NEWS_KEY]);
+    const v = r.rows[0].value || {};
+    const state = {
+      tokens: v.tokens && typeof v.tokens === 'object' ? v.tokens : {},
+      unsubscribed: Array.isArray(v.unsubscribed) ? v.unsubscribed : [],
+      alerts: Array.isArray(v.alerts) ? v.alerts : [],
+    };
+    const next = (await mutator(state)) || state;
+    await client.query('UPDATE settings SET value = $2::jsonb, updated_at = now() WHERE key = $1', [NEWS_KEY, JSON.stringify(next)]);
+    await client.query('COMMIT');
+    return next;
+  } catch (err) {
+    try { await client.query('ROLLBACK'); } catch (e) { /* ignore */ }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function queueAlert(req, kind, sourceId, details, dueAt) {
+  const mail = alertEmail(kind, details, siteUrl(req));
+  const alert = {
+    id: 'al_' + crypto.randomBytes(6).toString('hex'),
+    kind,
+    sourceId: String(sourceId),
+    title: details.title,
+    subject: mail.subject,
+    body: mail.body,
+    dueAt,
+    createdAt: Date.now(),
+    sentAt: null,
+    sentTo: 0,
+  };
+  await mutateNewsletterState((st) => {
+    st.alerts = st.alerts.filter((a) => !(a.kind === kind && a.sourceId === alert.sourceId && !a.sentAt));
+    st.alerts.unshift(alert);
+    if (st.alerts.length > 60) st.alerts = st.alerts.slice(0, 60);
+    return st;
+  });
+  return alert;
+}
+
+async function safeQueueAlert(req, kind, sourceId, details, dueAt) {
+  try {
+    return await queueAlert(req, kind, sourceId, details, dueAt);
+  } catch (err) {
+    console.error('Newsletter alert failed', err && err.message ? err.message : err);
+    return null;
+  }
+}
+
+async function updatePendingAlerts(sourceId, kind, fn) {
+  try {
+    await mutateNewsletterState((st) => {
+      st.alerts = st.alerts.map((a) => (a.sourceId === String(sourceId) && a.kind === kind && !a.sentAt ? fn(a) : a));
+      return st;
+    });
+  } catch (err) {
+    console.error('Newsletter alert update failed', err && err.message ? err.message : err);
+  }
+}
+
+async function removePendingAlerts(sourceId, kind) {
+  try {
+    await mutateNewsletterState((st) => {
+      st.alerts = st.alerts.filter((a) => !(a.sourceId === String(sourceId) && a.kind === kind && !a.sentAt));
+      return st;
+    });
+  } catch (err) {
+    console.error('Newsletter alert remove failed', err && err.message ? err.message : err);
+  }
+}
+
+async function unsubscribeByToken(token) {
+  if (!/^[a-f0-9]{32}$/.test(token)) return { ok: false };
+  const rows = await q('SELECT email FROM newsletter');
+  const state = await readNewsletterState();
+  let match = '';
+  for (const r of rows.rows) {
+    const t = state.tokens[r.email];
+    if (t && safeEqual(t, token)) { match = r.email; break; }
+  }
+  if (!match) return { ok: false };
+  await mutateNewsletterState((st) => {
+    if (!st.unsubscribed.includes(match)) st.unsubscribed.push(match);
+    return st;
+  });
+  return { ok: true, email: match };
+}
+
+function unsubscribePage(result, site) {
+  const title = result.ok ? 'You have been unsubscribed' : 'Unsubscribe link not valid';
+  const msg = result.ok
+    ? 'You have been unsubscribed. ' + result.email + ' will no longer receive email alerts from Jesus Is The Centre. You can sign up again anytime from the website.'
+    : 'This unsubscribe link is not valid or the email is no longer on our newsletter list.';
+  const back = site ? site + '/' : '/';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escHtml(title) + ' - Jesus Is The Centre</title></head>' +
+    '<body style="margin:0;font-family:system-ui,-apple-system,\'Segoe UI\',sans-serif;background:#f6f1e7;color:#2b2118;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">' +
+    '<main style="max-width:520px;background:#fff;border:2px solid #c8a24a;border-radius:16px;padding:28px;text-align:center">' +
+    '<h1 style="font-size:22px;margin:0 0 12px">' + escHtml(title) + '</h1><p style="line-height:1.6;margin:0 0 18px">' + escHtml(msg) + '</p>' +
+    '<a href="' + escHtml(back) + '" style="color:#8a5a00;font-weight:bold">Return to Jesus Is The Centre</a></main></body></html>';
 }
 
 async function getSetting(key, fallback) {
@@ -197,7 +372,7 @@ async function getState(req) {
     classInfo, adMedia, adType,
     teachings, devotionals, events, testimonies,
     reactions, counters, comments,
-    regCount, newsCount, notifications,
+    regCount, newsRows, notifications, newsStateRes,
   ] = await Promise.all([
     getSetting('class_info', DEFAULT_CLASS),
     getSetting('ad_media', ''),
@@ -212,9 +387,15 @@ async function getState(req) {
     q("SELECT post_id, value::int AS value FROM counters WHERE kind = 'share'"),
     q('SELECT id, post_id, name, body, owner_id, created_at FROM comments WHERE deleted = false ORDER BY created_at ASC LIMIT 2000'),
     q('SELECT count(*)::int AS n FROM registrations'),
-    q('SELECT count(*)::int AS n FROM newsletter'),
+    q('SELECT name, email, created_at FROM newsletter ORDER BY created_at DESC'),
     q('SELECT id, text, created_at FROM notifications ORDER BY id DESC LIMIT 50'),
+    readNewsletterState(),
   ]);
+
+  let newsState = newsStateRes;
+  const unsubscribedEmails = new Set(newsState.unsubscribed);
+  const subscribers = newsRows.rows.map((r) => ({ name: r.name, email: r.email, date: r.created_at, unsubscribed: unsubscribedEmails.has(r.email) }));
+  const activeNewsCount = subscribers.filter((s) => !s.unsubscribed).length;
 
   const interactions = {};
   const getInter = (id) => {
@@ -252,23 +433,30 @@ async function getState(req) {
     testimonies: testimonies.rows.map((r) => ({ ...r.data, id: r.id, approved: r.approved, featured: r.featured, date: r.created_at })),
     interactions,
     regCount: regCount.rows[0].n,
-    newsCount: newsCount.rows[0].n,
+    newsCount: activeNewsCount,
     notifications: notifications.rows.map((n) => ({ id: n.id, text: n.text, time: n.created_at })),
     stats: { week: await computeStats(7, false), month: await computeStats(30, false) },
     admin: null,
   };
 
   if (admin) {
-    const [regs, prayers, newsletter, adminTestimonies] = await Promise.all([
+    const [regs, prayers, adminTestimonies] = await Promise.all([
       q('SELECT id, data, created_at FROM registrations ORDER BY created_at DESC'),
       q('SELECT id, data, created_at FROM prayers ORDER BY created_at DESC'),
-      q('SELECT name, email, created_at FROM newsletter ORDER BY created_at DESC'),
       q('SELECT id, data, approved, featured, created_at FROM testimonies ORDER BY created_at DESC'),
     ]);
+    if (subscribers.some((s) => !newsState.tokens[s.email])) {
+      newsState = await mutateNewsletterState((st) => {
+        for (const s of subscribers) if (!st.tokens[s.email]) st.tokens[s.email] = newToken();
+        return st;
+      });
+    }
     state.admin = {
       regs: regs.rows.map((r) => ({ ...r.data, id: r.id, date: r.created_at })),
       prayers: prayers.rows.map((r) => ({ ...r.data, id: r.id, date: r.created_at })),
-      newsletter: newsletter.rows.map((r) => ({ name: r.name, email: r.email, date: r.created_at })),
+      newsletter: subscribers.map((s) => ({ ...s, token: newsState.tokens[s.email] || '' })),
+      newsletterAlerts: [...newsState.alerts].sort((a, b) => b.createdAt - a.createdAt).slice(0, 40),
+      newsletterCounts: { active: activeNewsCount, unsubscribed: subscribers.length - activeNewsCount },
       testimonies: adminTestimonies.rows.map((r) => ({ ...r.data, id: r.id, approved: r.approved, featured: r.featured, date: r.created_at })),
       stats: { week: await computeStats(7, true), month: await computeStats(30, true) },
     };
@@ -348,7 +536,8 @@ async function handleAction(req, body) {
       const id = 't_' + crypto.randomBytes(6).toString('hex');
       await q('INSERT INTO teachings (id, data, publish_at) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), publishAt]);
       await addNotification('New Teaching: ' + title);
-      return { body: { ok: true, id } };
+      const alert = await safeQueueAlert(req, 'teaching', id, { title, verse: data.verse, body: writeUp }, publishAt);
+      return { body: { ok: true, id, alertQueued: !!alert } };
     }
     case 'rescheduleTeaching': {
       needAdmin();
@@ -356,6 +545,7 @@ async function handleAction(req, body) {
       const publishAt = clampInt(body.publishAt, 0, 4102444800000, Date.now());
       const r = await q('UPDATE teachings SET publish_at = $2 WHERE id = $1 AND deleted = false', [body.id, publishAt]);
       if (!r.rowCount) return { status: 404, body: { error: 'Default teachings cannot be rescheduled.' } };
+      await updatePendingAlerts(body.id, 'teaching', (a) => ({ ...a, dueAt: publishAt }));
       return { body: { ok: true } };
     }
     case 'deleteTeaching': {
@@ -373,6 +563,7 @@ async function handleAction(req, body) {
       await q('DELETE FROM comments WHERE post_id = $1', [body.id]);
       await q('DELETE FROM reactions WHERE post_id = $1', [body.id]);
       await q('DELETE FROM counters WHERE post_id = $1', [body.id]);
+      await removePendingAlerts(body.id, 'teaching');
       return { body: { ok: true } };
     }
     case 'addDevotional': {
@@ -395,19 +586,22 @@ async function handleAction(req, body) {
       const id = 'devo_' + crypto.randomBytes(6).toString('hex');
       await q('INSERT INTO devotionals (id, data, publish_at) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), publishAt]);
       await addNotification('New Devotional: ' + title);
-      return { body: { ok: true, id } };
+      const alert = await safeQueueAlert(req, 'devotional', id, { title, verse: data.verse, body: writeUp }, publishAt);
+      return { body: { ok: true, id, alertQueued: !!alert } };
     }
     case 'rescheduleDevotional': {
       needAdmin();
       if (!validId(body.id)) return { status: 400, body: { error: 'Invalid devotional' } };
       const publishAt = clampInt(body.publishAt, 0, 4102444800000, Date.now());
       await q('UPDATE devotionals SET publish_at = $2 WHERE id = $1', [body.id, publishAt]);
+      await updatePendingAlerts(body.id, 'devotional', (a) => ({ ...a, dueAt: publishAt }));
       return { body: { ok: true } };
     }
     case 'deleteDevotional': {
       needAdmin();
       if (!validId(body.id)) return { status: 400, body: { error: 'Invalid devotional' } };
       await q('DELETE FROM devotionals WHERE id = $1', [body.id]);
+      await removePendingAlerts(body.id, 'devotional');
       return { body: { ok: true } };
     }
     case 'addEvent': {
@@ -427,7 +621,8 @@ async function handleAction(req, body) {
       const id = 'ev_' + crypto.randomBytes(6).toString('hex');
       await q('INSERT INTO events (id, data, date_time) VALUES ($1, $2::jsonb, $3)', [id, JSON.stringify(data), dateTime]);
       await addNotification('New Event: ' + title);
-      return { body: { ok: true, id } };
+      const alert = await safeQueueAlert(req, 'event', id, { title, dateTime, venue: data.venue, desc: data.desc }, Date.now());
+      return { body: { ok: true, id, alertQueued: !!alert } };
     }
     case 'rescheduleEvent': {
       needAdmin();
@@ -435,12 +630,19 @@ async function handleAction(req, body) {
       const dateTime = clampInt(body.dateTime, 0, 4102444800000, 0);
       if (!dateTime) return { status: 400, body: { error: 'Pick new date/time' } };
       await q('UPDATE events SET date_time = $2 WHERE id = $1', [body.id, dateTime]);
+      const ev = await q('SELECT data FROM events WHERE id = $1', [body.id]);
+      if (ev.rowCount) {
+        const d = ev.rows[0].data || {};
+        const mail = alertEmail('event', { title: d.title, dateTime, venue: d.venue, desc: d.desc }, siteUrl(req));
+        await updatePendingAlerts(body.id, 'event', (a) => ({ ...a, subject: mail.subject, body: mail.body }));
+      }
       return { body: { ok: true } };
     }
     case 'deleteEvent': {
       needAdmin();
       if (!validId(body.id)) return { status: 400, body: { error: 'Invalid event' } };
       await q('DELETE FROM events WHERE id = $1', [body.id]);
+      await removePendingAlerts(body.id, 'event');
       return { body: { ok: true } };
     }
     case 'saveClass': {
@@ -454,9 +656,12 @@ async function handleAction(req, body) {
         teacher: str(info.teacher, 300),
       };
       if (!clean.title) return { status: 400, body: { error: 'Class title is required' } };
+      const prev = await getSetting('class_info', DEFAULT_CLASS);
       await setSetting('class_info', clean);
       await addNotification('Class update: ' + clean.title);
-      return { body: { ok: true } };
+      const changed = ['title', 'venue', 'time', 'desc', 'teacher'].some((k) => String((prev || {})[k] || '') !== clean[k]);
+      const alert = body.notify !== false && changed ? await safeQueueAlert(req, 'class', 'class', clean, Date.now()) : null;
+      return { body: { ok: true, alertQueued: !!alert } };
     }
     case 'saveAd': {
       needAdmin();
@@ -503,11 +708,57 @@ async function handleAction(req, body) {
       if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return { status: 400, body: { error: 'Please add your name and valid email' } };
       }
-      const r = await q(
-        'INSERT INTO newsletter (email, name) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
-        [email, name]
-      );
-      return { body: { ok: true, already: r.rowCount === 0 } };
+      const exists = await q('SELECT 1 FROM newsletter WHERE email = $1', [email]);
+      let reactivated = false;
+      if (exists.rowCount) {
+        await mutateNewsletterState((st) => {
+          if (st.unsubscribed.includes(email)) { st.unsubscribed = st.unsubscribed.filter((e) => e !== email); reactivated = true; }
+          if (!st.tokens[email]) st.tokens[email] = newToken();
+          return st;
+        });
+        return { body: { ok: true, already: !reactivated, reactivated } };
+      }
+      await q('INSERT INTO newsletter (email, name) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING', [email, name]);
+      await mutateNewsletterState((st) => {
+        st.unsubscribed = st.unsubscribed.filter((e) => e !== email);
+        if (!st.tokens[email]) st.tokens[email] = newToken();
+        return st;
+      });
+      return { body: { ok: true, already: false, reactivated: false } };
+    }
+    case 'unsubscribeNewsletter': {
+      const email = str(body.email, 200).toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: 400, body: { error: 'Please add a valid email' } };
+      const r = await q('SELECT 1 FROM newsletter WHERE email = $1', [email]);
+      if (r.rowCount) {
+        await mutateNewsletterState((st) => {
+          if (!st.unsubscribed.includes(email)) st.unsubscribed.push(email);
+          return st;
+        });
+      }
+      return { body: { ok: true, message: 'If that email was signed up, it has been unsubscribed from email alerts.' } };
+    }
+    case 'markAlertSent': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid alert' } };
+      const rows = await q('SELECT email FROM newsletter');
+      const st = await readNewsletterState();
+      const active = rows.rows.filter((r) => !st.unsubscribed.includes(r.email)).length;
+      const sentAt = Date.now();
+      await mutateNewsletterState((s) => {
+        s.alerts = s.alerts.map((a) => (a.id === body.id && !a.sentAt ? { ...a, sentAt, sentTo: active } : a));
+        return s;
+      });
+      return { body: { ok: true, sentTo: active } };
+    }
+    case 'deleteAlert': {
+      needAdmin();
+      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid alert' } };
+      await mutateNewsletterState((s) => {
+        s.alerts = s.alerts.filter((a) => a.id !== body.id);
+        return s;
+      });
+      return { body: { ok: true } };
     }
     case 'submitPrayer': {
       const name = str(body.name, 120) || 'Anonymous';
@@ -620,6 +871,12 @@ const validVisitorCheck = (v) => v !== 'anonymous';
 
 module.exports = async (req, res) => {
   try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    if (req.method === 'GET' && url.searchParams.has('unsubscribe')) {
+      const result = await unsubscribeByToken(str(url.searchParams.get('unsubscribe'), 64));
+      sendHtml(res, result.ok ? 200 : 404, unsubscribePage(result, siteUrl(req)));
+      return;
+    }
     if (req.method === 'GET') {
       send(res, 200, await getState(req));
       return;

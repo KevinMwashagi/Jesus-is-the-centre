@@ -261,6 +261,7 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <div id="regTable" style="overflow-x:auto"></div></div></div>
 <div id="tab-class" style="display:none"><div class="card"><h2>New Class / Edit Class - Venue & Time</h2>
 <label>Class Title</label><input id="cTitle"><label>Venue / Location</label><input id="cVenue"><label>Date & Time</label><input id="cTime"><label>Description</label><textarea id="cDesc" rows="4"></textarea><label>Teacher / Contact</label><input id="cTeacher">
+<label><input type="checkbox" id="cNotify" checked style="width:auto"> Email alert subscribers about this class update</label>
 <button class="main" onclick="saveClass()">Save Class Changes</button><p id="classMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div></div>
 <div id="tab-event" style="display:none">
 <div class="card"><h2>📢 Upload Event Advertisement - JPG / PNG / Video</h2><input type="file" id="adMedia" accept="image/jpeg,image/png,video/*" onchange="previewAd()"><div id="adPreview"></div><button class="main" onclick="saveAd()">Save Advertisement</button><button class="del" onclick="removeAd()">Remove Advertisement</button><p id="adMsg" style="color:green;font-weight:bold"></p></div>
@@ -271,7 +272,10 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 </div>
 <div id="tab-test" style="display:none"><div class="card"><h2>⭐ Manage Testimonies - Approve / Feature</h2><p style="font-size:12px;color:#777">Only APPROVED testimonies show to visitors.</p><div id="adminTestList"></div></div></div>
 <div id="tab-prayerAdmin" style="display:none"><div class="card"><h2>🙏 Prayer Requests (Admin Only)</h2><div id="adminPrayerList"></div></div></div>
-<div id="tab-news" style="display:none"><div class="card"><h2>📧 Newsletter Subscribers</h2><p>Total: <b><span id="newsCount">0</span></b></p><button class="green" onclick="exportNewsletter()" style="margin:10px 0">Export Subscribers (CSV)</button><div id="newsList"></div><p style="font-size:12px;color:#888">When you add a New Teaching / Devotion / Event / Class, an email alert is prepared to Jesustcentre@gmail.com to forward to subscribers, and subscribers also see a notification on the site.</p></div></div>
+<div id="tab-news" style="display:none">
+<div class="card"><h2>Newsletter Subscribers</h2><p>Active: <b><span id="newsActiveCount">0</span></b> | Unsubscribed: <b><span id="newsUnsubCount">0</span></b></p><button class="green" onclick="exportNewsletter()" style="margin:10px 0">Export Subscribers (CSV)</button><div id="newsList"></div></div>
+<div class="card"><h2>Email Alerts To Subscribers</h2><p style="font-size:13px;color:#555">Every New Teaching, Daily Devotional, New Event and Class update creates an alert here for the visitors who signed up. When the post is live, click Send Email - Gmail opens with all active subscribers in BCC and the subject and message ready. Send it, then click Mark As Sent.</p><div id="alertList"></div></div>
+</div>
 <div id="tab-pass" style="display:none"><div class="card"><h2>🔑 Change Password - Admin Only</h2><p style="font-size:13px">Only Admin can access the password once it has been changed. The password is stored securely on the server and is checked on every device.</p>
 <label>Current Password</label><input type="password" id="oldPass">
 <label>New Password</label><input type="password" id="newPass">
@@ -287,10 +291,12 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <img src="logo.jpg" alt="Jesus Is The Centre logo"><br>
 <b style="font-size:19px;color:var(--gold);letter-spacing:.03em;line-height:1.4">THERE IS POWER IN THE NAME OF JESUS</b>
 <p style="max-width:640px;margin:12px auto;line-height:1.7;font-style:italic">"Therefore God exalted him to the highest place and gave him the name that is above every name, that at the name of Jesus every knee should bow, in heaven and on earth and under the earth, and every tongue acknowledge that Jesus Christ is Lord, to the glory of God the Father."<br><b>— Philippians 2:9-11 (NIV)</b></p>
-<div class="newsletter"><h3>📧 Sign Up For Newsletter</h3><p style="font-size:13px">Receive email alert when we have a New Event, New Class, New Teaching, and Daily Devotional.</p>
+<div class="newsletter" id="newsletter"><h3>📧 Sign Up For Newsletter</h3><p style="font-size:13px">Receive email alert when we have a New Event, New Class, New Teaching, and Daily Devotional.</p>
 <label>Your Name</label><input id="newsName" placeholder="Your name">
 <label>Your Email</label><input id="newsEmail" placeholder="you@email.com">
-<button class="gold" onclick="subscribeNewsletter()">Sign Up For Newsletter</button><p id="newsMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<button class="gold" onclick="subscribeNewsletter()">Sign Up For Newsletter</button><p id="newsMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+<p style="font-size:12px;margin-top:10px"><a href="#" onclick="toggleUnsub();return false">Unsubscribe from email alerts</a></p>
+<div id="unsubBox" style="display:none"><label>Email to unsubscribe</label><input id="unsubEmail" placeholder="you@email.com"><button class="dark" onclick="unsubscribeNewsletter()">Unsubscribe</button><p id="unsubMsg" style="color:#555;font-weight:bold;margin-top:6px"></p></div></div>
 <p>© 2026 Jesus Is The Centre | Nairobi, Kenya<br>youtube.com/@jesusisthecentre | tiktok.com/@jesustcentrejitc | facebook.com/Jesusisthecentre<br>Jesustcentre@gmail.com</p>
 <div class="footbtns"><button onclick="show('share')">Share Website</button><button onclick="show('settings')">Settings</button><button onclick="show('testimonies')">Testimony</button><button onclick="show('prayer')">Prayer Request</button></div>
 </footer>
