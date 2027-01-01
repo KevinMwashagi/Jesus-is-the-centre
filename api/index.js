@@ -59,6 +59,11 @@ function readBody(req) {
 }
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const normText = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const normPhone = (v) => {
+  const d = String(v || '').replace(/\D/g, '');
+  return d.length === 10 && d.startsWith('0') ? '254' + d.slice(1) : d;
+};
 const validId = (v) => typeof v === 'string' && /^[A-Za-z0-9_\-]{1,80}$/.test(v);
 const validUrl = (v) => { const s = str(v, 500); return /^https?:\/\/[^\s]+$/i.test(s) ? s : ''; };
 const validMedia = (media, type) => {
@@ -691,6 +696,21 @@ async function handleAction(req, body) {
         hear: str(body.hear, 100),
         msg: str(body.msg, 2000),
       };
+      const clsKey = normText(data.cls);
+      const phoneKey = normPhone(phone);
+      const nameKey = normText(name);
+      const existing = await q(
+        "SELECT data FROM registrations WHERE lower(btrim(coalesce(data->>'cls', ''))) = lower(btrim($1))",
+        [data.cls]
+      );
+      const alreadyRegistered = existing.rows.some((row) => {
+        const d = row.data || {};
+        if (normText(d.cls) !== clsKey) return false;
+        return (phoneKey && normPhone(d.phone) === phoneKey) || (nameKey && normText(d.name) === nameKey);
+      });
+      if (alreadyRegistered) {
+        return { status: 409, body: { error: 'This person is already registered for this class.' } };
+      }
       const id = 'reg_' + crypto.randomBytes(6).toString('hex');
       await q('INSERT INTO registrations (id, data) VALUES ($1, $2::jsonb)', [id, JSON.stringify(data)]);
       await addNotification('New registration: ' + name + ' for ' + (data.cls || 'class'));

@@ -527,6 +527,9 @@ function updateRegCount() {
 async function submitReg() {
   const n = document.getElementById('rName').value.trim(), p = document.getElementById('rPhone').value.trim();
   if (!n || !p) { alert('Please add Name and Phone'); return; }
+  const btn = document.getElementById('regSubmitBtn');
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
   const payload = {
     name: n, phone: p,
     email: document.getElementById('rEmail').value,
@@ -537,10 +540,14 @@ async function submitReg() {
     hear: document.getElementById('rHear').value,
     msg: document.getElementById('rMsg').value,
   };
-  const r = await run('register', payload);
-  if (r) {
-    document.getElementById('regMsg').textContent = 'Thank you ' + n + '! You are registered. We will contact you on ' + p;
-    ['rName', 'rPhone', 'rEmail', 'rAge', 'rLocation', 'rMsg'].forEach(id => { document.getElementById(id).value = ''; });
+  try {
+    const r = await run('register', payload);
+    if (r) {
+      document.getElementById('regMsg').textContent = 'Thank you ' + n + '! You are registered. We will contact you on ' + p;
+      ['rName', 'rPhone', 'rEmail', 'rAge', 'rLocation', 'rMsg'].forEach(id => { document.getElementById(id).value = ''; });
+    }
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 async function delReg(id) {
