@@ -374,14 +374,15 @@ async function getState(req) {
   const admin = await isAdmin(req);
 
   const [
-    classInfo, adMedia, adType,
-    teachings, devotionals, events, testimonies,
-    reactions, counters, comments,
-    regCount, newsRows, notifications, newsStateRes,
+  classInfo, adMedia, adType, featuredVideoRows,
+  teachings, devotionals, events, testimonies,
+  reactions, counters, comments,
+  regCount, newsRows, notifications, newsStateRes,
   ] = await Promise.all([
-    getSetting('class_info', DEFAULT_CLASS),
-    getSetting('ad_media', ''),
-    getSetting('ad_type', 'image'),
+  getSetting('class_info', DEFAULT_CLASS),
+  getSetting('ad_media', ''),
+  getSetting('ad_type', 'image'),
+  getSetting('featured_videos', []),
     q('SELECT id, data, publish_at, deleted FROM teachings ORDER BY created_at DESC'),
     q('SELECT id, data, publish_at, created_at FROM devotionals ORDER BY publish_at DESC'),
     q('SELECT id, data, date_time FROM events ORDER BY created_at DESC'),
@@ -432,6 +433,7 @@ async function getState(req) {
     classInfo: classInfo || DEFAULT_CLASS,
     ad: adMedia || '',
     adType: adType || 'image',
+  featuredVideos: Array.isArray(featuredVideoRows) ? featuredVideoRows.filter((v) => typeof v === 'string' && /^[A-Za-z0-9_\-]{1,80}$/.test(v)) : [],
     teachings: teachings.rows.map((r) => (r.deleted ? { id: r.id, deleted: true } : { ...r.data, id: r.id, publishAt: Number(r.publish_at) })),
     devotionals: devotionals.rows.map((r) => ({ ...r.data, id: r.id, publishAt: Number(r.publish_at) })),
     events: events.rows.map((r) => ({ ...r.data, id: r.id, dateTime: Number(r.date_time) })),
@@ -828,12 +830,22 @@ async function handleAction(req, body) {
       await q('UPDATE testimonies SET featured = CASE WHEN approved THEN false ELSE featured END, approved = NOT approved WHERE id = $1', [body.id]);
       return { body: { ok: true } };
     }
-    case 'featureTestimony': {
-      needAdmin();
-      if (!validId(body.id)) return { status: 400, body: { error: 'Invalid testimony' } };
-      await q('UPDATE testimonies SET featured = NOT featured, approved = true WHERE id = $1', [body.id]);
-      return { body: { ok: true } };
-    }
+  case 'featureTestimony': {
+  needAdmin();
+  if (!validId(body.id)) return { status: 400, body: { error: 'Invalid testimony' } };
+  await q('UPDATE testimonies SET featured = NOT featured, approved = true WHERE id = $1', [body.id]);
+  return { body: { ok: true } };
+  }
+  case 'featureVideo': {
+  needAdmin();
+  if (!validId(body.id)) return { status: 400, body: { error: 'Invalid video' } };
+  const current = await getSetting('featured_videos', []);
+  const list = Array.isArray(current) ? current.filter(validId) : [];
+  const on = list.includes(body.id);
+  const next = on ? list.filter((id) => id !== body.id) : [...list, body.id].slice(-40);
+  await setSetting('featured_videos', next);
+  return { body: { ok: true, featured: !on } };
+  }
     case 'deleteTestimony': {
       needAdmin();
       if (!validId(body.id)) return { status: 400, body: { error: 'Invalid testimony' } };

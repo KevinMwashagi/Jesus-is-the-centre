@@ -39,6 +39,7 @@ nav button.active{background:var(--orange);color:#fff}
 .card p{color:#4a372a}
 .card img.post-img{width:100%;border-radius:12px;margin:10px 0}
 .card video.post-vid{width:100%;border-radius:12px;background:#000;margin:10px 0}
+.card iframe.post-vid{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;border-radius:12px;background:#000;margin:10px 0}
 input,textarea,select{width:100%;padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select:focus{outline:0;border-color:var(--orange);box-shadow:0 0 0 3px rgba(180,87,26,.18)}
 label{font-weight:600;font-size:13px;color:var(--muted)}
@@ -113,6 +114,7 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <button class="dark" onclick="show('share')" style="margin-top:8px">Share This Website</button>
 <button class="gold" onclick="show('prayer')" style="margin-top:8px">🙏 Send Us Your Prayer Request</button></div>
 <h3 style="margin:12px 0">✨ Daily Devotional - Today</h3><div id="homeDevo"></div>
+<div id="homeVideosWrap" style="display:none"><h3 style="margin:12px 0">Featured Videos</h3><div id="homeVideos"></div></div>
 <h3 style="margin:12px 0">⭐ Featured Testimonies</h3><div id="featuredTest"></div>
 <h3 style="margin:12px 0">Latest Teachings</h3><div id="homeList"></div>
 </div>
@@ -223,9 +225,13 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <p style="line-height:1.7">– We believe in the Great Commission, to go out into the world as Jesus commanded and make disciples, teaching and baptizing them into the faith, with the Helper, the Holy Spirit; Whom we believe in His regeneration work in believers in this end time dispensation, preparing the Church of Christ, for His glorious return.</p>
 <p style="margin-top:12px">📍 Nairobi, Kenya<br>📺 YouTube: @jesusisthecentre<br>🎵 TikTok: @jesustcentrejitc<br>📘 Facebook: Jesus Is The Centre<br>✉️ Jesustcentre@gmail.com</p>
 <button class="main" onclick="show('teachings')" style="margin-top:12px">Read Teachings</button></div>
-<div class="card"><h3>All Videos</h3><p style="font-size:13px;color:#777">All videos uploaded in Teachings, Devotionals & Testimonies appear here automatically.</p><div id="allVideosList"></div>
+<div class="card"><h3>All Videos</h3><p style="font-size:13px;color:#777">All videos in Teachings, Devotionals, Testimonies, Events and video links appear here automatically.</p><div id="allVideosList"></div>
 <h3 style="margin-top:14px">Follow Us Everywhere</h3>
-<a href="https://www.youtube.com/@jesusisthecentre" target="_blank"><button class="main" style="margin-top:8px">▶️ Open YouTube - @jesusisthecentre</button></a><a href="https://www.tiktok.com/@jesustcentrejitc" target="_blank"><button class="dark" style="margin-top:8px">🎵 Open TikTok - @jesustcentrejitc</button></a><a href="https://www.facebook.com/Jesusisthecentre" target="_blank"><button class="fb" style="margin-top:8px">📘 Open Facebook - Jesus Is The Centre</button></a></div>
+<div class="socials" style="margin-top:10px">
+<a href="https://www.youtube.com/@jesusisthecentre" target="_blank" rel="noopener" aria-label="YouTube - @jesusisthecentre"><img src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube"></a>
+<a href="https://www.tiktok.com/@jesustcentrejitc" target="_blank" rel="noopener" aria-label="TikTok - @jesustcentrejitc"><img src="https://cdn.simpleicons.org/tiktok/000000" alt="TikTok"></a>
+<a href="https://www.facebook.com/Jesusisthecentre" target="_blank" rel="noopener" aria-label="Facebook - Jesus Is The Centre"><img src="https://cdn.simpleicons.org/facebook/1877F2" alt="Facebook"></a>
+</div></div>
 </div>
 
 <div id="share" class="section">
@@ -255,7 +261,7 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <div id="postBox" style="display:none">
 <div class="card"><div class="notifHead"><h3>Notifications <span id="notifCount" class="badge">0</span></h3><button class="dark" onclick="toggleNotif()">Show / Hide</button></div>
 <div id="notifPanel"><div id="notifList"></div><button class="dark" onclick="clearNotif()">Mark All As Read</button></div></div>
-<div class="tabs"><button id="tb-add" class="on" onclick="showTab('add')">Add Teaching</button><button id="tb-devo" onclick="showTab('devo')">Add Devotion</button><button id="tb-sched" onclick="showTab('sched')">Scheduled</button><button id="tb-manage" onclick="showTab('manage')">Manage / Delete</button><button id="tb-reg" onclick="showTab('reg')">Registrations</button><button id="tb-class" onclick="showTab('class')">New Class / Edit Class</button><button id="tb-event" onclick="showTab('event')">New Event + Ad</button><button id="tb-test" onclick="showTab('test')">Testimonies - Approve</button><button id="tb-prayer" onclick="showTab('prayerAdmin')">Prayer Requests</button><button id="tb-pass" onclick="showTab('pass')">Change Password</button><button id="tb-news" onclick="showTab('news')">Newsletter</button></div>
+<div class="tabs"><button id="tb-add" class="on" onclick="showTab('add')">Add Teaching</button><button id="tb-devo" onclick="showTab('devo')">Add Devotion</button><button id="tb-sched" onclick="showTab('sched')">Scheduled</button><button id="tb-manage" onclick="showTab('manage')">Manage / Delete</button><button id="tb-reg" onclick="showTab('reg')">Registrations</button><button id="tb-class" onclick="showTab('class')">New Class / Edit Class</button><button id="tb-event" onclick="showTab('event')">New Event + Ad</button><button id="tb-test" onclick="showTab('test')">Testimonies - Approve</button><button id="tb-videos" onclick="showTab('videos')">Videos - Feature on Home</button><button id="tb-prayer" onclick="showTab('prayerAdmin')">Prayer Requests</button><button id="tb-pass" onclick="showTab('pass')">Change Password</button><button id="tb-news" onclick="showTab('news')">Newsletter</button></div>
 <div id="tab-add"><div class="card"><h2>Add New Teaching - Allow Pre-Scheduling</h2>
 <label>Title </label><input id="tTitle"><label>Verse</label><input id="tVerse"><label>Upload Picture JPG / PNG OR Video</label><input type="file" id="tMedia" accept="image/jpeg,image/png,video/*" onchange="previewMedia()"><div id="previewBox"></div>
 <label>OR Paste Link</label><input id="tLink" placeholder="https://..."><label>Write-up *</label><textarea id="tBody" rows="7"></textarea>
@@ -286,6 +292,7 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <div class="card"><h2>📅 Manage Events - Reschedule / Delete</h2><div id="adminEventList"></div></div>
 </div>
 <div id="tab-test" style="display:none"><div class="card"><h2>⭐ Manage Testimonies - Approve / Feature</h2><p style="font-size:12px;color:#777">Only APPROVED testimonies show to visitors.</p><div id="adminTestList"></div></div></div>
+<div id="tab-videos" style="display:none"><div class="card"><h2>Videos - Feature on Home</h2><p style="font-size:12px;color:#777">Every video from Teachings, Devotionals, Testimonies and Events is listed here. Feature a video to show it on the Home page.</p><div id="adminVideoList"></div></div></div>
 <div id="tab-prayerAdmin" style="display:none"><div class="card"><h2>🙏 Prayer Requests (Admin Only)</h2><div id="adminPrayerList"></div></div></div>
 <div id="tab-news" style="display:none">
 <div class="card"><h2>Newsletter Subscribers</h2><p>Active: <b><span id="newsActiveCount">0</span></b> | Unsubscribed: <b><span id="newsUnsubCount">0</span></b></p><button class="green" onclick="exportNewsletter()" style="margin:10px 0">Export Subscribers (CSV)</button><div id="newsList"></div></div>
