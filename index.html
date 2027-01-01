@@ -160,28 +160,45 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <div id="events" class="section">
 <div class="card">
 <h2>📅 Physical Classes - Come & Be Taught</h2>
-<p style="margin:10px 0;line-height:1.6">Join us in person for Bible teaching. Register below so we can prepare for you.</p>
+<p style="margin:10px 0;line-height:1.6">Join us in person for Bible teaching, or register for a deliverance session. Register below so we can prepare for you.</p>
 <div id="classAd"></div>
 <div id="shareClassBox" style="margin-top:10px"></div>
 <div id="eventAdBox" style="margin-top:12px"></div>
 <p style="margin-top:10px"><b>Total Registered: <span id="regCount">0</span> people</b></p>
-<button class="main" onclick="document.getElementById('regForm').scrollIntoView()">Register Now - Fill Form Below</button>
+<button class="main" onclick="openRegForm('class')">Register for a Class</button>
+<button class="dark" onclick="openRegForm('deliverance')" style="margin-top:8px">Register for a Deliverance Session</button>
 </div>
 <div class="card"><h3>📅 Current Events</h3><p style="font-size:13px;color:#777">Happening today / ongoing.</p><div id="eventCurrent"></div></div>
 <div class="card"><h3>📅 Upcoming Events</h3><p style="font-size:13px;color:#777">Future events. Events only appear here — not on Home.</p><div id="eventList"></div></div>
-<div class="card" id="regForm">
+<div class="card" id="regForm" style="display:none">
+<div id="classRegForm">
 <h3>📝 Class Registration Form</h3>
-<label>Full Name *</label><input id="rName" placeholder="Your full name">
-<label>Phone / WhatsApp *</label><input id="rPhone" placeholder="e.g. 0712...">
-<label>Email</label><input id="rEmail" placeholder="you@email.com">
-<label>Age</label><input id="rAge" type="number" placeholder="Age">
-<label>Gender</label><select id="rGender"><option value="">Select</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select>
-<label>Which Class?</label><select id="rClass"><option>Foundations of Faith - Beginners</option><option>Discipleship Class</option><option>Bible Study - End Times</option><option>New Believers Class</option></select>
-<label>Location / Estate / Country</label><input id="rLocation" placeholder="Where do you come from? e.g. Nairobi, Kenya">
-<label>How did you hear about us?</label><select id="rHear"><option>WhatsApp</option><option>Facebook</option><option>TikTok</option><option>YouTube</option><option>Friend / Church</option><option>Other</option></select>
-<label>Message / Prayer Request (optional)</label><textarea id="rMsg" rows="3" placeholder="Anything you want us to know..."></textarea>
-<button class="green" id="regSubmitBtn" onclick="submitReg()">Submit Registration</button>
-<p id="regMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+<label>Full Name *</label><input id="rName" data-f="name" placeholder="Your full name">
+<label>Phone / WhatsApp *</label><input id="rPhone" data-f="phone" placeholder="e.g. 0712...">
+<label>Email</label><input id="rEmail" data-f="email" placeholder="you@email.com">
+<label>Age</label><input id="rAge" data-f="age" type="number" placeholder="Age">
+<label>Gender</label><select id="rGender" data-f="gender"><option value="">Select</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select>
+<label>Which Class?</label><select id="rClass" data-f="cls"><option>Foundations of Faith - Beginners</option><option>Discipleship Class</option><option>Bible Study - End Times</option><option>New Believers Class</option></select>
+<label>Location / Estate / Country</label><input id="rLocation" data-f="location" placeholder="Where do you come from? e.g. Nairobi, Kenya">
+<label>How did you hear about us?</label><select id="rHear" data-f="hear"><option>WhatsApp</option><option>Facebook</option><option>TikTok</option><option>YouTube</option><option>Friend / Church</option><option>Other</option></select>
+<label>Message / Prayer Request (optional)</label><textarea id="rMsg" data-f="msg" rows="3" placeholder="Anything you want us to know..."></textarea>
+<button class="green regSubmit" onclick="submitReg('class')">Submit Registration</button>
+<p class="regMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+</div>
+<div id="delivRegForm" style="display:none">
+<h3>📝 Deliverance Session Registration Form</h3>
+<label>Full Name *</label><input id="delName" data-f="name" placeholder="Your full name">
+<label>Phone / WhatsApp *</label><input data-f="phone" placeholder="e.g. 0712...">
+<label>Email</label><input data-f="email" placeholder="you@email.com">
+<label>Age</label><input data-f="age" type="number" placeholder="Age">
+<label>Gender</label><select data-f="gender"><option value="">Select</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select>
+<label>Which area do you need deliverance? Give explanation *</label><textarea data-f="area" rows="4" placeholder="Explain the area you need deliverance..."></textarea>
+<label>Location / Estate / Country</label><input data-f="location" placeholder="Where do you come from? e.g. Nairobi, Kenya">
+<label>How did you hear about us?</label><select data-f="hear"><option>WhatsApp</option><option>Facebook</option><option>TikTok</option><option>YouTube</option><option>Friend / Church</option><option>Other</option></select>
+<label>Message / Prayer Request (optional)</label><textarea data-f="msg" rows="3" placeholder="Anything you want us to know..."></textarea>
+<button class="green regSubmit" onclick="submitReg('deliverance')">Submit Registration</button>
+<p class="regMsg" style="color:green;font-weight:bold;margin-top:8px"></p>
+</div>
 </div>
 </div>
 
