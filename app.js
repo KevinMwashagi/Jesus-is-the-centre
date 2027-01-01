@@ -224,17 +224,19 @@ function renderClass(updateInputs) {
   }
 }
 function classOptionsList() {
-  const list = classTitles.filter(t => typeof t === 'string' && t.trim());
-  return list.length ? list : (classInfo.title ? [classInfo.title] : []);
+  return classTitles.filter(t => typeof t === 'string' && t.trim());
 }
 function renderClassOptions() {
   const sel = document.getElementById('rClass');
   if (!sel) return;
   const want = classOptionsList();
-  const have = Array.from(sel.options).map(o => o.value);
-  if (have.length === want.length && have.every((v, i) => v === want[i])) return;
+  const sig = want.join('\u0001');
+  if (sel.dataset.optionsSig === sig) return;
+  sel.dataset.optionsSig = sig;
   const current = sel.value;
-  sel.innerHTML = want.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  sel.innerHTML = want.length
+    ? want.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('')
+    : '<option value="">No classes available yet</option>';
   if (want.includes(current)) sel.value = current;
 }
 function renderAdminClassTitles() {
@@ -586,6 +588,7 @@ async function submitReg(kind) {
   if (!n || !p) { alert('Please add Name and Phone'); return; }
   const area = val('area');
   if (isDeliv && !area) { alert('Please explain the area you need deliverance'); return; }
+  if (!isDeliv && !val('cls')) { alert('Please choose a class'); return; }
   const btn = form.querySelector('.regSubmit');
   if (btn && btn.disabled) return;
   if (btn) btn.disabled = true;

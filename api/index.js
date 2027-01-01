@@ -10,12 +10,7 @@ const DEFAULT_CLASS = {
   desc: 'Come and be taught in person. Bring your Bible and notebook. All are welcome - beginners and mature believers.',
   teacher: 'Teacher: Jesus Is The Centre Team | Contact via WhatsApp / Facebook',
 };
-const DEFAULT_CLASS_TITLES = [
-  'Foundations of Faith - Beginners',
-  'Discipleship Class',
-  'Bible Study - End Times',
-  'New Believers Class',
-];
+const DEFAULT_CLASS_TITLES = [];
 function normalizeClassTitles(list) {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
@@ -743,6 +738,9 @@ async function handleAction(req, body) {
       const area = str(body.area, 2000);
       if (kind === 'deliverance' && !area) {
         return { status: 400, body: { error: 'Please explain the area you need deliverance' } };
+      }
+      if (kind === 'class' && !str(body.cls, 150)) {
+        return { status: 400, body: { error: 'Please choose a class' } };
       }
       const data = {
         kind,
