@@ -13,7 +13,7 @@ const nowMs = () => Date.now() + clockOffset;
 
 let classInfo = { ...DEFAULT_CLASS_INFO };
 let adMedia = '', adType = 'image';
-let scheduled = [], deleted = [], devotionals = [], testimonies = [], prayers = [], eventsList = [], regs = [], subs = [], subAlerts = [], notifs = [], interactions = {};
+let scheduled = [], deleted = [], devotionals = [], testimonies = [], prayers = [], eventsList = [], regs = [], subs = [], subAlerts = [], notifs = [], interactions = {}, featuredVideos = [];
 let regCount = 0, newsCount = 0, stats = null, adminStats = null;
 const ALERT_LABELS = { teaching: 'New Teaching', devotional: 'Daily Devotional', event: 'New Event', class: 'New Class' };
 let currentPeriod = 'week';
@@ -73,6 +73,7 @@ async function loadState(opts) {
     devotionals = st.devotionals || [];
     eventsList = st.events || [];
     interactions = st.interactions || {};
+    featuredVideos = st.featuredVideos || [];
     regCount = st.regCount || 0;
     newsCount = st.newsCount || 0;
     notifs = st.notifications || [];
@@ -418,7 +419,7 @@ async function resetByAnswer() {
   } catch (e) { msg.textContent = e.message; }
 }
 function showTab(t) {
-  ['add', 'devo', 'sched', 'manage', 'reg', 'class', 'event', 'test', 'prayerAdmin', 'pass', 'news'].forEach(x => {
+  ['add', 'devo', 'sched', 'manage', 'reg', 'class', 'event', 'test', 'videos', 'prayerAdmin', 'pass', 'news'].forEach(x => {
     const el = document.getElementById('tab-' + x); if (el) el.style.display = t === x ? 'block' : 'none';
     const btn = document.getElementById('tb-' + x); if (btn) btn.classList.toggle('on', t === x);
   });
@@ -660,6 +661,45 @@ function filteredDevos() {
   return list;
 }
 
+/* ---------- Videos: uploaded files and video links (YouTube, Vimeo, direct files) ---------- */
+function youTubeEmbed(url) {
+  const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? 'https://www.youtube.com/embed/' + m[1] : '';
+}
+function vimeoEmbed(url) {
+  const m = String(url || '').match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  return m ? 'https://player.vimeo.com/video/' + m[1] : '';
+}
+function isDirectVideoUrl(url) { return /^https?:\/\/\S+\.(mp4|webm|ogg|mov|m4v)(\?\S*)?$/i.test(String(url || '').trim()); }
+function videoSourceOf(item) {
+  const media = item.media || '';
+  if (media && (item.mediaType === 'video' || /^data:video\//i.test(media) || youTubeEmbed(media) || vimeoEmbed(media) || isDirectVideoUrl(media))) return media;
+  const link = item.link || '';
+  if (youTubeEmbed(link) || vimeoEmbed(link) || isDirectVideoUrl(link)) return link;
+  return '';
+}
+function videoPlayerHTML(src) {
+  const yt = youTubeEmbed(src), vm = vimeoEmbed(src);
+  if (yt) return '<iframe class="post-vid" src="' + yt + '" title="Video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+  if (vm) return '<iframe class="post-vid" src="' + vm + '" title="Video" loading="lazy" allowfullscreen></iframe>';
+  return '<video class="post-vid" controls preload="metadata" src="' + esc(src) + '"></video>';
+}
+function collectVideos() {
+  const vids = [];
+  const add = (item, from) => {
+    const src = videoSourceOf(item);
+    if (src) vids.push({ id: item.id, title: item.title || 'Video', src: src, from: from });
+  };
+  [...scheduled, ...defaults].filter(isVis).forEach(t => add(t, 'Teaching'));
+  devotionals.filter(isVis).forEach(d => add(d, 'Devotional'));
+  testimonies.filter(t => t.approved).forEach(t => add(t, 'Testimony by ' + (t.name || '')));
+  eventsList.forEach(e => add({ id: e.id, title: e.title, media: e.ad, mediaType: e.adType }, 'Event'));
+  return vids.filter(v => v.id);
+}
+function videoCardHTML(v, isFeatured) {
+  return '<div class="card">' + (isFeatured ? '<span class="badge">⭐ Featured on Home</span> ' : '') + '<span class="badge">' + esc(v.from) + '</span><h3 style="margin-top:8px">' + esc(v.title) + '</h3>' + videoPlayerHTML(v.src) + '</div>';
+}
+
 function render() {
   const el = id => document.getElementById(id);
   const all = [...scheduled, ...defaults];
@@ -685,11 +725,15 @@ function render() {
   if (el('publishedList')) el('publishedList').innerHTML = pub.length ? pub.map(t => '<div style="padding:10px;border-bottom:1px solid #eee"><b>' + esc(t.title) + '</b><br><label>Reschedule to:</label><input type="datetime-local" id="resched-' + t.id + '" value="' + toLocalInput(t.publishAt || now) + '"><button class="smallbtn" onclick="reschedulePost(\'' + t.id + '\')">Reschedule</button></div>').join('') : '<p>No custom yet</p>';
   if (el('manageList')) el('manageList').innerHTML = all.filter(t => !deleted.includes(t.id)).map(t => '<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><b>' + esc(t.title) + '</b><br><span class="badge">' + (t.publishAt ? esc(fmt(t.publishAt)) : 'Published') + '</span><br><label>New Date/Time</label><input type="datetime-local" id="manage-resched-' + t.id + '" value="' + toLocalInput(t.publishAt || now) + '"><br><button class="smallbtn" onclick="reschedulePostFromManage(\'' + t.id + '\')">Reschedule Post</button><button class="del" onclick="delAny(\'' + t.id + '\')">Delete</button></div>').join('') || 'None';
 
-  const vids = [];
-  all.forEach(t => { if (t.mediaType === 'video') vids.push({ title: t.title, media: t.media, from: 'Teaching' }); });
-  devotionals.forEach(t => { if (t.mediaType === 'video') vids.push({ title: t.title, media: t.media, from: 'Devotional' }); });
-  testimonies.filter(t => t.approved).forEach(t => { if (t.mediaType === 'video') vids.push({ title: t.title, media: t.media, from: 'Testimony by ' + t.name }); });
-  if (el('allVideosList')) el('allVideosList').innerHTML = vids.length ? vids.map(v => '<div class="card"><span class="badge">' + esc(v.from) + '</span><h3 style="margin-top:8px">' + esc(v.title) + '</h3><video class="post-vid" controls src="' + esc(v.media) + '"></video></div>').join('') : '<div class="card"><p>No videos uploaded yet.</p></div>';
+  const vids = collectVideos();
+  const featuredVids = vids.filter(v => featuredVideos.includes(v.id));
+  if (el('allVideosList')) el('allVideosList').innerHTML = vids.length ? vids.map(v => videoCardHTML(v, featuredVideos.includes(v.id))).join('') : '<div class="card"><p>No videos uploaded yet.</p></div>';
+  if (el('homeVideosWrap')) el('homeVideosWrap').style.display = featuredVids.length ? 'block' : 'none';
+  if (el('homeVideos')) el('homeVideos').innerHTML = featuredVids.map(v => videoCardHTML(v, false)).join('');
+  if (el('adminVideoList')) el('adminVideoList').innerHTML = vids.length ? vids.map(v => {
+    const on = featuredVideos.includes(v.id);
+    return '<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin:8px 0"><span class="badge">' + esc(v.from) + '</span>' + (on ? ' <span class="badge">FEATURED ON HOME</span>' : '') + '<br><b>' + esc(v.title) + '</b><br><button class="smallbtn" onclick="featureVideo(\'' + esc(v.id) + '\')">' + (on ? 'Remove from Home' : 'Feature on Home') + '</button></div>';
+  }).join('') : '<p>No videos yet. Add a video in Teachings, Devotionals, Testimonies or Events.</p>';
 
   const approved = testimonies.filter(t => t.approved);
   const feat = approved.filter(t => t.featured);
@@ -864,6 +908,7 @@ async function submitTestimony() {
 }
 async function approveTest(id) { if (!adminToken) { alert('Admin only'); return; } await run('approveTestimony', { id: id }); }
 async function featureTest(id) { if (!adminToken) { alert('Admin only'); return; } await run('featureTestimony', { id: id }); }
+async function featureVideo(id) { if (!adminToken) { alert('Admin only'); return; } await run('featureVideo', { id: id }); }
 async function delTest(id) {
   if (!adminToken) { alert('Admin only'); return; }
   if (!confirm('Delete this testimony?')) return;
