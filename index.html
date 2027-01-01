@@ -29,6 +29,12 @@ header .site-title span{display:block;margin-top:6px;font-size:15px;font-weight:
 .socials a{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:50%;padding:8px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .socials a:hover{transform:translateY(-2px);border-color:var(--gold)}
 .socials img{width:24px;height:24px}
+.about-contact{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.about-contact a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--brown);text-decoration:none;font-size:14px;font-weight:600;transition:border-color .15s,transform .15s}
+.about-contact a:hover{border-color:var(--gold);transform:translateY(-1px)}
+.about-contact img{width:20px;height:20px;flex:0 0 20px;object-fit:contain}
+.contact-ico{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px;color:var(--orange-dark)}
+.contact-ico svg{width:20px;height:20px}
 nav{background:#fff;display:flex;justify-content:center;gap:4px;padding:10px;flex-wrap:wrap;position:sticky;top:0;z-index:10;box-shadow:0 4px 16px rgba(120,60,10,.15)}
 nav button{background:none;border:0;color:var(--brown);font-weight:600;font-size:14px;padding:9px 14px;cursor:pointer;border-radius:999px;transition:background .15s,color .15s}
 nav button:hover{background:var(--gold-soft);color:var(--orange-dark)}
@@ -223,7 +229,13 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <p style="line-height:1.7;margin-top:6px">– We believe in the triune God; the Father, Son, and Holy Spirit.</p>
 <p style="line-height:1.7">– We believe in the Gospel of the Kingdom of God and to reveal to the world, the everlasting love of the Heavenly Father, to have sent His Son Jesus to die for the sins of the world and Who resurrected and is alive and is seated at the right hand of God the Father and shall return to earth as He promised, in full splendor, power, and glory.</p>
 <p style="line-height:1.7">– We believe in the Great Commission, to go out into the world as Jesus commanded and make disciples, teaching and baptizing them into the faith, with the Helper, the Holy Spirit; Whom we believe in His regeneration work in believers in this end time dispensation, preparing the Church of Christ, for His glorious return.</p>
-<p style="margin-top:12px">📍 Nairobi, Kenya<br>📺 YouTube: @jesusisthecentre<br>🎵 TikTok: @jesustcentrejitc<br>📘 Facebook: Jesus Is The Centre<br>✉️ Jesustcentre@gmail.com</p>
+<div class="about-contact">
+<a href="https://www.google.com/maps/search/?api=1&amp;query=Jesus+Is+The+Centre+Gospel+Teaching+Life+Church+Nairobi" target="_blank" rel="noopener"><span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span>Nairobi, Kenya</span></a>
+<a href="https://www.youtube.com/@jesusisthecentre" target="_blank" rel="noopener"><img src="https://cdn.simpleicons.org/youtube/FF0000" alt=""><span>YouTube: @jesusisthecentre</span></a>
+<a href="https://www.tiktok.com/@jesustcentrejitc" target="_blank" rel="noopener"><img src="https://cdn.simpleicons.org/tiktok/000000" alt=""><span>TikTok: @jesustcentrejitc</span></a>
+<a href="https://www.facebook.com/Jesusisthecentre" target="_blank" rel="noopener"><img src="https://cdn.simpleicons.org/facebook/1877F2" alt=""><span>Facebook: Jesus Is The Centre</span></a>
+<a href="mailto:Jesustcentre@gmail.com"><span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span><span>Jesustcentre@gmail.com</span></a>
+</div>
 <button class="main" onclick="show('teachings')" style="margin-top:12px">Read Teachings</button></div>
 <div class="card"><h3>All Videos</h3><p style="font-size:13px;color:#777">All videos in Teachings, Devotionals, Testimonies, Events and video links appear here automatically.</p><div id="allVideosList"></div>
 <h3 style="margin-top:14px">Follow Us Everywhere</h3>
@@ -283,7 +295,10 @@ td,th{border:1px solid var(--line);padding:8px;text-align:left}
 <div id="tab-class" style="display:none"><div class="card"><h2>New Class / Edit Class - Venue & Time</h2>
 <label>Class Title</label><input id="cTitle"><label>Venue / Location</label><input id="cVenue"><label>Date & Time</label><input id="cTime"><label>Description</label><textarea id="cDesc" rows="4"></textarea><label>Teacher / Contact</label><input id="cTeacher">
 <label><input type="checkbox" id="cNotify" checked style="width:auto"> Email alert subscribers about this class update</label>
-<button class="main" onclick="saveClass()">Save Class Changes</button><p id="classMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div></div>
+<button class="main" onclick="saveClass()">Save Class Changes</button><p id="classMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div>
+<div class="card"><h2>Classes on Registration Form</h2><p style="font-size:13px;color:#555;margin-bottom:8px">These class titles appear in the visitor Class Registration form under "Which Class?". Saving a Class Title above also adds it here.</p><div id="classTitleList"></div>
+<label style="margin-top:10px">New Class Title</label><input id="newClassTitle" placeholder="e.g. Foundations of Faith - Beginners">
+<button class="main" onclick="addClassTitle()">Add Class</button><p id="classTitleMsg" style="color:green;font-weight:bold;margin-top:8px"></p></div></div>
 <div id="tab-event" style="display:none">
 <div class="card"><h2>📢 Upload Event Advertisement - JPG / PNG / Video</h2><input type="file" id="adMedia" accept="image/jpeg,image/png,video/*" onchange="previewAd()"><div id="adPreview"></div><button class="main" onclick="saveAd()">Save Advertisement</button><button class="del" onclick="removeAd()">Remove Advertisement</button><p id="adMsg" style="color:green;font-weight:bold"></p></div>
 <div class="card"><h2>➕ Add New Event</h2>

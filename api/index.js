@@ -10,6 +10,27 @@ const DEFAULT_CLASS = {
   desc: 'Come and be taught in person. Bring your Bible and notebook. All are welcome - beginners and mature believers.',
   teacher: 'Teacher: Jesus Is The Centre Team | Contact via WhatsApp / Facebook',
 };
+const DEFAULT_CLASS_TITLES = [
+  'Foundations of Faith - Beginners',
+  'Discipleship Class',
+  'Bible Study - End Times',
+  'New Believers Class',
+];
+function normalizeClassTitles(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of list) {
+    const title = typeof raw === 'string' ? raw.trim().slice(0, 150) : '';
+    if (!title) continue;
+    const key = title.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(title);
+    if (out.length >= 30) break;
+  }
+  return out;
+}
 const SESSION_DAYS = 7;
 const MAX_MEDIA_CHARS = 3600000;
 
@@ -374,12 +395,13 @@ async function getState(req) {
   const admin = await isAdmin(req);
 
   const [
-  classInfo, adMedia, adType, featuredVideoRows,
+  classInfo, classTitleRows, adMedia, adType, featuredVideoRows,
   teachings, devotionals, events, testimonies,
   reactions, counters, comments,
   regCount, newsRows, notifications, newsStateRes,
   ] = await Promise.all([
   getSetting('class_info', DEFAULT_CLASS),
+  getSetting('class_titles', DEFAULT_CLASS_TITLES),
   getSetting('ad_media', ''),
   getSetting('ad_type', 'image'),
   getSetting('featured_videos', []),
@@ -431,6 +453,7 @@ async function getState(req) {
   const state = {
     serverTime: Date.now(),
     classInfo: classInfo || DEFAULT_CLASS,
+    classTitles: normalizeClassTitles(classTitleRows),
     ad: adMedia || '',
     adType: adType || 'image',
   featuredVideos: Array.isArray(featuredVideoRows) ? featuredVideoRows.filter((v) => typeof v === 'string' && /^[A-Za-z0-9_\-]{1,80}$/.test(v)) : [],
@@ -665,10 +688,39 @@ async function handleAction(req, body) {
       if (!clean.title) return { status: 400, body: { error: 'Class title is required' } };
       const prev = await getSetting('class_info', DEFAULT_CLASS);
       await setSetting('class_info', clean);
+      const titles = normalizeClassTitles(await getSetting('class_titles', DEFAULT_CLASS_TITLES));
+      if (!titles.some((t) => t.toLowerCase() === clean.title.toLowerCase())) {
+        const nextTitles = normalizeClassTitles([...titles, clean.title]);
+        if (nextTitles.some((t) => t.toLowerCase() === clean.title.toLowerCase())) await setSetting('class_titles', nextTitles);
+      }
       await addNotification('Class update: ' + clean.title);
       const changed = ['title', 'venue', 'time', 'desc', 'teacher'].some((k) => String((prev || {})[k] || '') !== clean[k]);
       const alert = body.notify !== false && changed ? await safeQueueAlert(req, 'class', 'class', clean, Date.now()) : null;
       return { body: { ok: true, alertQueued: !!alert } };
+    }
+    case 'addClassTitle': {
+      needAdmin();
+      const title = str(body.title, 150).trim();
+      if (!title) return { status: 400, body: { error: 'Enter a class title' } };
+      const current = normalizeClassTitles(await getSetting('class_titles', DEFAULT_CLASS_TITLES));
+      if (current.some((t) => t.toLowerCase() === title.toLowerCase())) {
+        return { body: { ok: true, classTitles: current } };
+      }
+      if (current.length >= 30) return { status: 400, body: { error: 'You can add up to 30 classes' } };
+      const next = [...current, title];
+      await setSetting('class_titles', next);
+      return { body: { ok: true, classTitles: next } };
+    }
+    case 'removeClassTitle': {
+      needAdmin();
+      const index = Number(body.index);
+      const current = normalizeClassTitles(await getSetting('class_titles', DEFAULT_CLASS_TITLES));
+      if (!Number.isInteger(index) || index < 0 || index >= current.length) {
+        return { status: 400, body: { error: 'Class not found' } };
+      }
+      const next = current.filter((_, i) => i !== index);
+      await setSetting('class_titles', next);
+      return { body: { ok: true, classTitles: next } };
     }
     case 'saveAd': {
       needAdmin();

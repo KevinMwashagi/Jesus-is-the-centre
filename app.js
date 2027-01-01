@@ -12,6 +12,7 @@ let clockOffset = 0;
 const nowMs = () => Date.now() + clockOffset;
 
 let classInfo = { ...DEFAULT_CLASS_INFO };
+let classTitles = [];
 let adMedia = '', adType = 'image';
 let scheduled = [], deleted = [], devotionals = [], testimonies = [], prayers = [], eventsList = [], regs = [], subs = [], subAlerts = [], notifs = [], interactions = {}, featuredVideos = [];
 let regCount = 0, newsCount = 0, stats = null, adminStats = null;
@@ -65,6 +66,7 @@ async function loadState(opts) {
     if (opts && opts.poll && userIsEditing()) return true;
     clockOffset = st.serverTime - Date.now();
     classInfo = st.classInfo || { ...DEFAULT_CLASS_INFO };
+    classTitles = Array.isArray(st.classTitles) ? st.classTitles : [];
     adMedia = st.ad || '';
     adType = st.adType || 'image';
     const rows = st.teachings || [];
@@ -214,10 +216,48 @@ function renderClass(updateInputs) {
   if (el) el.innerHTML = '<h3>' + esc(classInfo.title) + '</h3><p style="margin:8px 0;line-height:1.6"><b>📍 Venue:</b> ' + esc(classInfo.venue) + '<br><b>🕙 Time:</b> ' + esc(classInfo.time) + '<br>' + esc(classInfo.desc) + '<br><b>' + esc(classInfo.teacher) + '</b></p>';
   const sc = document.getElementById('shareClassBox');
   if (sc) sc.innerHTML = shareHTML(classInfo.title + ' - ' + classInfo.venue);
+  renderClassOptions();
+  renderAdminClassTitles();
   if (updateInputs) {
     const set = (id, v) => { const i = document.getElementById(id); if (i) i.value = v || ''; };
     set('cTitle', classInfo.title); set('cVenue', classInfo.venue); set('cTime', classInfo.time); set('cDesc', classInfo.desc); set('cTeacher', classInfo.teacher);
   }
+}
+function classOptionsList() {
+  const list = classTitles.filter(t => typeof t === 'string' && t.trim());
+  return list.length ? list : (classInfo.title ? [classInfo.title] : []);
+}
+function renderClassOptions() {
+  const sel = document.getElementById('rClass');
+  if (!sel) return;
+  const want = classOptionsList();
+  const have = Array.from(sel.options).map(o => o.value);
+  if (have.length === want.length && have.every((v, i) => v === want[i])) return;
+  const current = sel.value;
+  sel.innerHTML = want.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  if (want.includes(current)) sel.value = current;
+}
+function renderAdminClassTitles() {
+  const box = document.getElementById('classTitleList');
+  if (!box) return;
+  box.innerHTML = classTitles.length ? classTitles.map((t, i) => '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee"><span>' + esc(t) + '</span><button class="del" onclick="delClassTitle(' + i + ')">Remove</button></div>').join('') : '<p style="font-size:13px;color:#777">No classes yet. Add a class title above and it will appear in the visitors\' "Which Class?" list.</p>';
+}
+async function addClassTitle() {
+  if (!adminToken) { alert('Admin only'); return; }
+  const input = document.getElementById('newClassTitle');
+  const title = input ? input.value.trim() : '';
+  if (!title) { alert('Enter a class title'); return; }
+  const r = await run('addClassTitle', { title: title });
+  if (r) {
+    if (input) input.value = '';
+    const msg = document.getElementById('classTitleMsg');
+    if (msg) msg.textContent = 'Added! "' + title + '" now appears in the class registration form.';
+  }
+}
+async function delClassTitle(index) {
+  if (!adminToken) { alert('Admin only'); return; }
+  if (!confirm('Remove this class from the registration form?')) return;
+  await run('removeClassTitle', { index: index });
 }
 async function saveClass() {
   if (!adminToken) { alert('Admin only'); return; }
