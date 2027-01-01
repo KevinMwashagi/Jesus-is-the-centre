@@ -433,14 +433,14 @@ function renderNotif() {
   const lastRead = lastReadNotif();
   const unread = notifs.filter(n => n.id > lastRead).length;
   countEl.textContent = unread;
-  countEl.style.display = unread ? 'flex' : 'none';
+  countEl.style.display = unread ? '' : 'none';
   listEl.innerHTML = notifs.length
     ? notifs.map(n => '<div class="notif">' + esc(n.text) + '<br><small>' + esc(fmt(n.time)) + '</small></div>').join('')
     : '<p>No notifications yet.</p>';
 }
-function toggleNotif(e) {
-  e.stopPropagation();
+function toggleNotif() {
   const p = document.getElementById('notifPanel');
+  if (!p) return;
   p.style.display = p.style.display === 'block' ? 'none' : 'block';
 }
 function clearNotif() {
@@ -448,10 +448,6 @@ function clearNotif() {
   localStorage.setItem('jitc_notif_read', String(maxId));
   renderNotif();
 }
-document.addEventListener('click', e => {
-  const p = document.getElementById('notifPanel');
-  if (p && !p.contains(e.target)) p.style.display = 'none';
-});
 
 /* ---------- Likes / comments / shares ---------- */
 function getInter(id) {
