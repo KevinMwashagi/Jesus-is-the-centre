@@ -685,13 +685,20 @@ async function handleAction(req, body) {
       const name = str(body.name, 120);
       const phone = str(body.phone, 40);
       if (!name || !phone) return { status: 400, body: { error: 'Please add Name and Phone' } };
+      const kind = str(body.kind, 20) === 'deliverance' ? 'deliverance' : 'class';
+      const area = str(body.area, 2000);
+      if (kind === 'deliverance' && !area) {
+        return { status: 400, body: { error: 'Please explain the area you need deliverance' } };
+      }
       const data = {
+        kind,
         name,
         phone,
         email: str(body.email, 150),
         age: str(body.age, 4),
         gender: str(body.gender, 40),
-        cls: str(body.cls, 150),
+        cls: kind === 'deliverance' ? 'Deliverance Session' : str(body.cls, 150),
+        area: kind === 'deliverance' ? area : '',
         location: str(body.location, 150),
         hear: str(body.hear, 100),
         msg: str(body.msg, 2000),
@@ -709,11 +716,16 @@ async function handleAction(req, body) {
         return (phoneKey && normPhone(d.phone) === phoneKey) || (nameKey && normText(d.name) === nameKey);
       });
       if (alreadyRegistered) {
-        return { status: 409, body: { error: 'This person is already registered for this class.' } };
+        return {
+          status: 409,
+          body: { error: 'This person is already registered for this ' + (kind === 'deliverance' ? 'deliverance session.' : 'class.') },
+        };
       }
       const id = 'reg_' + crypto.randomBytes(6).toString('hex');
       await q('INSERT INTO registrations (id, data) VALUES ($1, $2::jsonb)', [id, JSON.stringify(data)]);
-      await addNotification('New registration: ' + name + ' for ' + (data.cls || 'class'));
+      await addNotification(kind === 'deliverance'
+        ? 'New deliverance registration: ' + name + ' - ' + area.slice(0, 120)
+        : 'New registration: ' + name + ' for ' + (data.cls || 'class'));
       return { body: { ok: true } };
     }
     case 'deleteRegistration': {

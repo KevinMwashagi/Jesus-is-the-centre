@@ -55,7 +55,7 @@ function userIsEditing() {
   const ae = document.activeElement;
   if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return true;
   if (document.querySelector('.commentsBox[style*="block"]')) return true;
-  const draftIds = ['tTitle', 'tBody', 'dTitle', 'dBody', 'eTitle', 'eDesc', 'cTitle', 'pReq', 'testBody', 'rName'];
+  const draftIds = ['tTitle', 'tBody', 'dTitle', 'dBody', 'eTitle', 'eDesc', 'cTitle', 'pReq', 'testBody', 'rName', 'delName'];
   return draftIds.some(id => { const el = document.getElementById(id); return el && el.value && el.offsetParent !== null; });
 }
 async function loadState(opts) {
@@ -508,39 +508,64 @@ async function deleteComment(commentId) {
 }
 
 /* ---------- Registrations ---------- */
+function regKindLabel(r) {
+  return r.kind === 'deliverance'
+    ? 'Deliverance Session' + (r.area ? ' - ' + r.area : '')
+    : (r.cls || 'Class');
+}
 function updateRegCount() {
   const rc = document.getElementById('regCount'); if (rc) rc.textContent = regCount;
   const arc = document.getElementById('adminRegCount'); if (arc) arc.textContent = regs.length;
   const table = document.getElementById('regTable');
   if (!table) return;
-  let h = '<table><tr><th>Name</th><th>Phone</th><th>Class</th><th>Location</th><th>Date</th><th></th></tr>';
+  let h = '<table><tr><th>Name</th><th>Phone</th><th>Class / Deliverance Area</th><th>Location</th><th>Date</th><th></th></tr>';
   if (!regs.length) h += '<tr><td colspan="6">No registrations yet</td></tr>';
   regs.forEach(r => {
-    h += '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.cls) + '</td><td>' + esc(r.location || '') + '</td><td>' + esc(fmt(r.date)) + '</td><td><button onclick="delReg(\'' + r.id + '\')">Delete</button></td></tr>';
+    h += '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(regKindLabel(r)) + '</td><td>' + esc(r.location || '') + '</td><td>' + esc(fmt(r.date)) + '</td><td><button onclick="delReg(\'' + r.id + '\')">Delete</button></td></tr>';
   });
   table.innerHTML = h + '</table>';
 }
-async function submitReg() {
-  const n = document.getElementById('rName').value.trim(), p = document.getElementById('rPhone').value.trim();
+function openRegForm(kind) {
+  const isDeliv = kind === 'deliverance';
+  const cf = document.getElementById('classRegForm');
+  const df = document.getElementById('delivRegForm');
+  const formCard = document.getElementById('regForm');
+  if (!cf || !df || !formCard) return;
+  formCard.style.display = 'block';
+  cf.style.display = isDeliv ? 'none' : 'block';
+  df.style.display = isDeliv ? 'block' : 'none';
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function submitReg(kind) {
+  const isDeliv = kind === 'deliverance';
+  const form = document.getElementById(isDeliv ? 'delivRegForm' : 'classRegForm');
+  if (!form) return;
+  const val = f => { const el = form.querySelector('[data-f="' + f + '"]'); return el ? el.value.trim() : ''; };
+  const n = val('name'), p = val('phone');
   if (!n || !p) { alert('Please add Name and Phone'); return; }
-  const btn = document.getElementById('regSubmitBtn');
+  const area = val('area');
+  if (isDeliv && !area) { alert('Please explain the area you need deliverance'); return; }
+  const btn = form.querySelector('.regSubmit');
   if (btn && btn.disabled) return;
   if (btn) btn.disabled = true;
   const payload = {
+    kind: isDeliv ? 'deliverance' : 'class',
     name: n, phone: p,
-    email: document.getElementById('rEmail').value,
-    age: document.getElementById('rAge').value,
-    gender: document.getElementById('rGender').value,
-    cls: document.getElementById('rClass').value,
-    location: document.getElementById('rLocation').value,
-    hear: document.getElementById('rHear').value,
-    msg: document.getElementById('rMsg').value,
+    email: val('email'),
+    age: val('age'),
+    gender: val('gender'),
+    cls: isDeliv ? '' : val('cls'),
+    area: isDeliv ? area : '',
+    location: val('location'),
+    hear: val('hear'),
+    msg: val('msg'),
   };
+  const msgEl = form.querySelector('.regMsg');
   try {
     const r = await run('register', payload);
     if (r) {
-      document.getElementById('regMsg').textContent = 'Thank you ' + n + '! You are registered. We will contact you on ' + p;
-      ['rName', 'rPhone', 'rEmail', 'rAge', 'rLocation', 'rMsg'].forEach(id => { document.getElementById(id).value = ''; });
+      if (msgEl) msgEl.textContent = 'Thank you ' + n + '! You are registered' + (isDeliv ? ' for the deliverance session' : '') + '. We will contact you on ' + p;
+      form.querySelectorAll('input, textarea').forEach(el => { el.value = ''; });
     }
   } finally {
     if (btn) btn.disabled = false;
@@ -554,9 +579,9 @@ async function delReg(id) {
 function exportRegs() {
   if (!regs.length) { alert('No registrations to export yet.'); return; }
   const cell = v => '"' + String(v || '').replace(/"/g, '""') + '"';
-  let csv = 'Name,Phone,Email,Age,Gender,Class,Location,Heard From,Message,Date\n';
+  let csv = 'Name,Phone,Email,Age,Gender,Type,Class,Deliverance Area,Location,Heard From,Message,Date\n';
   regs.forEach(r => {
-    csv += [r.name, r.phone, r.email, r.age, r.gender, r.cls, r.location, r.hear, r.msg, fmt(r.date)].map(cell).join(',') + '\n';
+    csv += [r.name, r.phone, r.email, r.age, r.gender, r.kind === 'deliverance' ? 'Deliverance Session' : 'Class', r.cls, r.area, r.location, r.hear, r.msg, fmt(r.date)].map(cell).join(',') + '\n';
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
